@@ -166,6 +166,10 @@
   .mm-clock .radar{width:112px; height:112px; margin:0; position:absolute; inset:0; border-color:transparent; opacity:.45;}
   .mm-sub{color:#7a636c; font-size:12.5px; font-style:italic; margin-top:2px;}
   .mm-note{color:var(--gold); font-size:13px; margin:2px 0 6px; min-height:18px;}
+  .mm-offer{margin:8px 0 6px; padding:12px 12px 8px; border:1px solid var(--gold); border-radius:10px; background:rgba(0,0,0,.4);}
+  .mm-offer[hidden]{display:none;}
+  .mm-offer p{margin:0 0 10px; font-size:13.5px; line-height:1.45;}
+  .mm-offer .go{margin:0 0 4px;}
   .vs-card{display:none; align-items:center; justify-content:center; gap:18px; margin:14px 0;}
   .vs-card.on{display:flex;}
   .vs-p{text-align:center;}
@@ -893,6 +897,11 @@
     <p class="mm-status" id="mm-status">Scanning the arena…</p>
     <p class="mm-sub" id="mm-sub">Looking for a live opponent near your rating.</p>
     <p class="mm-note" id="mm-note"></p>
+    <div class="mm-offer" id="mm-offer" hidden>
+      <p id="mm-offer-text"></p>
+      <button class="go" id="mm-offer-yes"></button><br>
+      <button class="linkish" id="mm-offer-no">no thanks, keep my clock</button>
+    </div>
     <div class="vs-card" id="mm-vs">
       <div class="vs-p"><div class="av" id="mm-me-a">🧟</div><div class="nm" id="mm-me-n">You</div><div class="rt" id="mm-me-r"></div></div>
       <div class="vs-x">VS</div>
@@ -1439,11 +1448,11 @@ const WEAPONS = ['hellfire', 'mortar'];
    credits a pack by that tag and by nothing else, because a pack can cost the
    same as a weapon. Packs have no holiday tiers. */
 const HEAD_PACKS = {
-  heads10:  {key:'heads10',  heads:10,  bonus:0,  nuke:false, price:5,   link:''},
-  heads20:  {key:'heads20',  heads:20,  bonus:5,  nuke:false, price:10,  link:''},
-  heads40:  {key:'heads40',  heads:40,  bonus:10, nuke:false, price:20,  link:''},
-  heads100: {key:'heads100', heads:100, bonus:50, nuke:false, price:50,  link:''},
-  heads200: {key:'heads200', heads:200, bonus:0,  nuke:true,  price:100, link:''},
+  heads10:  {key:'heads10',  heads:10,  bonus:0,  nuke:false, price:5,   link:'https://buy.stripe.com/4gMbJ10pO3AvaGC6WG67S0e'},
+  heads20:  {key:'heads20',  heads:20,  bonus:5,  nuke:false, price:10,  link:'https://buy.stripe.com/4gM00j1tS1sn9Cy80K67S0f'},
+  heads40:  {key:'heads40',  heads:40,  bonus:10, nuke:false, price:20,  link:'https://buy.stripe.com/14A14n4G48UPeWS4Oy67S0g'},
+  heads100: {key:'heads100', heads:100, bonus:50, nuke:false, price:50,  link:'https://buy.stripe.com/28EdR9fkI3Av4ieep867S0h'},
+  heads200: {key:'heads200', heads:200, bonus:0,  nuke:true,  price:100, link:'https://buy.stripe.com/7sY28rdcA5ID6qm5SC67S0i'},
 };
 for(const p of Object.values(HEAD_PACKS)){ p.total = p.heads + p.bonus; p.name = `${p.total} King's Heads`; p.icon = '👑'; }
 const WEAPON_HEADS = {nuke:100, hellfire:40, mortar:15};       // at list price: a head a dollar
@@ -2026,12 +2035,16 @@ function makeSupabaseBackend(){
        polls second is the one that creates the match, and the first side
        collects it on its next tick. A dropped socket would otherwise strand
        two players in a queue neither of them can see. */
-    findOpponent(signal, tc){
+    findOpponent(signal, tc, onOffer){
       return new Promise(async resolve=>{
         const {data:{user}} = await sb.auth.getUser();
         if(!user) return resolve(null);
 
-        let done = false;
+        let done = false, hold = false, inflight = null;
+        let offerOff = typeof onOffer !== 'function';
+        const oppOf = r => ugcOpp({name:r.out_opp_name, av:r.out_opp_avatar,
+                                   rating:r.out_opp_rating, id:r.out_opp_id,
+                                   matchId:r.out_match_id, color:r.out_color});
         const leave = async ()=>{
           done = true; mmPair = null;
           try{ await sb.from('gc_queue').delete().eq('player_id', user.id); }catch(e){}
@@ -2039,7 +2052,37 @@ function makeSupabaseBackend(){
         mmPair = opp => { mmPair = null; done = true; leave(); resolve(opp); };
         signal.addEventListener('abort', async ()=>{ await leave(); resolve(null); }, {once:true});
 
+        /* CLOCK OFFER (013). The only other searcher wants a different clock:
+           the page asks, and this joins their search on THEIR clock. Both
+           sides are asked, the server pairs whoever answers first, and the
+           other collects the match on an ordinary poll. The poll in the air
+           lands first, and no new one starts meanwhile: gc_find_match run
+           after the pairing would put this player straight back in the queue. */
+        const accept = async offer => {
+          if(done || hold || !offer) return false;
+          hold = true;
+          try{
+            await inflight;
+            if(done || signal.aborted) return false;
+            const {data, error} = await sb.rpc('gc_accept_clock',
+              offer.tc ? {p_player:offer.id, p_tc:offer.tc} : {p_player:offer.id});
+            if(error) throw error;
+            const r = Array.isArray(data) ? data[0] : data;
+            if(!r || !r.out_match_id) return false;      // they left, or changed their mind
+            done = true; mmPair = null;
+            /* Whose clock: theirs if we got there first, ours if they did.
+               The match knows. */
+            let mtc = offer.tc || null;
+            try{ const st = await B.matchState(r.out_match_id, 0); if(st) mtc = st.tc || null; }catch(e){}
+            resolve({...oppOf(r), tc: mtc});
+            return true;
+          }catch(e){ console.error('could not join their clock', e); return false; }
+          finally{ hold = false; }
+        };
+
         while(!done && !signal.aborted){
+          if(hold){ await wait(150); continue; }
+          let landed; inflight = new Promise(r => landed = r);
           try{
             /* Timed League pairs only like with like: the same clock (013). A
                server that predates it has no timed arena, so nobody is found
@@ -2050,11 +2093,21 @@ function makeSupabaseBackend(){
             const r = Array.isArray(data) ? data[0] : data;
             if(r && r.out_match_id){
               done = true; mmPair = null;
-              return resolve(ugcOpp({name:r.out_opp_name, av:r.out_opp_avatar,
-                              rating:r.out_opp_rating, id:r.out_opp_id,
-                              matchId:r.out_match_id, color:r.out_color}));
+              return resolve(oppOf(r));
+            }
+            if(!offerOff){
+              const o = await sb.rpc('gc_clock_offer', tc ? {p_tc: tc} : {});
+              if(noSuchRpc(o.error)) offerOff = true;      // a server from before the offer
+              else if(!o.error && !done && !hold && !signal.aborted){
+                const x = Array.isArray(o.data) ? o.data[0] : o.data;
+                onOffer(x && x.out_player
+                  ? {...ugcOpp({name:x.out_username, av:x.out_avatar, rating:x.out_rating, id:x.out_player}),
+                     tc: x.out_tc || null}
+                  : null, accept);
+              }
             }
           }catch(e){ console.error('pairing poll failed', e); }
+          finally{ landed(); }
           await wait(1800);
         }
         if(!signal.aborted) resolve(null);
@@ -6582,7 +6635,7 @@ const MM_SEARCH_SECS = 15;
    testable before the backend lands.
 --------------------------------------------------------------------- */
 let mmPair = null;
-const findLiveOpponent = (signal, tc) => Backend.findOpponent(signal, tc);
+const findLiveOpponent = (signal, tc, onOffer) => Backend.findOpponent(signal, tc, onOffer);
 
 function setMmClock(left){
   left = Math.max(0, left);
@@ -6591,11 +6644,18 @@ function setMmClock(left){
   $('#mm-clock').classList.toggle('urgent', left <= 5);
 }
 
-function countdown(secs, signal, onTick){
+/* `held`: 1 while a clock offer is on screen (the count waits for an answer,
+   but only MM_OFFER_HOLD seconds in all), 2 while the answer is on its way to
+   the server (it waits however long that takes: giving up then could start a
+   bot game on top of a live match). */
+const MM_OFFER_HOLD = 30;
+function countdown(secs, signal, onTick, held){
   return new Promise(resolve=>{
-    let left = secs;
+    let left = secs, waited = 0;
     onTick(left);
     const id = setInterval(()=>{
+      const h = held ? held() : 0;
+      if(h === 2 || (h === 1 && waited < MM_OFFER_HOLD)){ if(h === 1) waited++; return; }
       onTick(--left);
       if(left <= 5 && left > 0) sfx.select();
       if(left <= 0){ clearInterval(id); resolve(null); }
@@ -6611,6 +6671,7 @@ let mmAbort = null;
 
 async function presentMatch(signal, opp, mode, headline, note, tc){
   $('#mm-status').textContent = headline;
+  $('#mm-offer').hidden = true;
   $('#mm-sub').style.display = 'none';
   $('#mm-clock').style.display = 'none';
   $('#mm-cancel').style.display = 'none';
@@ -6645,7 +6706,53 @@ async function runMatchmaking(tc){
   $('#mm-sub').style.display = '';
   $('#mm-cancel').style.display = '';
   $('#mm-note').textContent = '';
+  $('#mm-offer').hidden = true;
   $('#mm-sub').textContent = 'Looking for a live opponent near your rating.' + (tc ? ` Timed League: ${tcLabel(tc)}.` : '');
+
+  /* CLOCK OFFER. When the only other warrior in the arena picked a different
+     clock, both are asked whether they will play the other's. Whoever says
+     yes first joins the other's game, on the other's clock. Saying no keeps
+     the search going; that warrior is not offered again in this search. */
+  const declined = new Set();
+  let offer = null, acceptOffer = null, joining = false;
+  const offerKey = o => o.id + ':' + (o.tc || 0);
+  const hideOffer = ()=>{ offer = null; $('#mm-offer').hidden = true; };
+  const showOffer = (o, accept)=>{
+    if(signal.aborted || joining) return;
+    if(o && (declined.has(offerKey(o)) || isBlocked(o.id))) o = null;
+    if(!o){ if(offer) hideOffer(); return; }
+    acceptOffer = accept;
+    if(offer && offerKey(offer) === offerKey(o)) return;      // already on screen
+    offer = o;
+    const theirs = o.tc ? `a ${o.tc}-minute game (${tcTurnLabel(o.tc)} a move)` : 'a game with no clock';
+    const mine = tc ? `your ${tc}-minute one` : 'playing untimed';
+    $('#mm-offer-text').innerHTML = `${esc(o.av || '')} <b>${esc(o.name)}</b> (${o.rating|0}) is the only other warrior here, and wants ${theirs}. ` +
+      (o.tc ? `Play their clock instead of ${mine}?` : `Drop your ${tc}-minute clock and play their way?`);
+    $('#mm-offer-yes').textContent = o.tc ? `PLAY ${o.tc} MIN` : 'PLAY UNTIMED';
+    $('#mm-offer-no').textContent = tc ? 'no thanks, keep my clock' : 'no thanks, keep it untimed';
+    $('#mm-offer-yes').disabled = false; $('#mm-offer-no').disabled = false;
+    $('#mm-offer').hidden = false;
+    sfx.select();
+  };
+  $('#mm-offer-yes').onclick = async ()=>{
+    if(!offer || !acceptOffer || joining || signal.aborted) return;
+    const o = offer;
+    joining = true;
+    $('#mm-offer-yes').disabled = true; $('#mm-offer-no').disabled = true;
+    $('#mm-offer-yes').textContent = 'JOINING…';
+    $('#mm-cancel').style.display = 'none';      // no walking out while the server is seating us
+    sfx.ui();
+    const ok = await acceptOffer(o);
+    joining = false;
+    if(ok || signal.aborted) return;             // the search below resolves with the match
+    $('#mm-cancel').style.display = '';
+    declined.add(offerKey(o)); hideOffer();
+    $('#mm-note').textContent = `${o.name} is gone. Still searching…`;
+  };
+  $('#mm-offer-no').onclick = ()=>{
+    if(!offer || joining) return;
+    declined.add(offerKey(offer)); hideOffer(); sfx.ui();
+  };
 
   const lines = ['Scanning the arena…','Listening for footsteps…','Sharpening blades…','Loading rockets…'];
   let i = 0;
@@ -6661,14 +6768,21 @@ async function runMatchmaking(tc){
   signal.addEventListener('abort', ()=> searchAC.abort(), {once:true});
 
   const opp = await Promise.race([
-    findLiveOpponent(searchAC.signal, tc),
-    countdown(MM_SEARCH_SECS, signal, setMmClock),
+    findLiveOpponent(searchAC.signal, tc, showOffer),
+    countdown(MM_SEARCH_SECS, signal, setMmClock, ()=> joining ? 2 : offer ? 1 : 0),
   ]);
   clearInterval(cyc);
+  hideOffer();
   if(signal.aborted) return;                   // player cancelled the search
 
-  if(opp) return presentMatch(signal, opp, 'live', 'OPPONENT FOUND',
-    tc ? `Rated match, ${tcLabel(tc)}. Good hunting.` : 'Rated match. Good hunting.', tc);
+  if(opp){
+    /* the match's own clock: ours, unless we took up their offer */
+    const mtc = opp.tc !== undefined ? tcOk(opp.tc) : tc;
+    const note = mtc === tc ? (tc ? `Rated match, ${tcLabel(tc)}.` : 'Rated match.')
+               : mtc ? `Rated match on their clock: ${tcLabel(mtc)}.`
+               : 'Rated match with no clock, the way they wanted it.';
+    return presentMatch(signal, opp, 'live', 'OPPONENT FOUND', note + ' Good hunting.', mtc);
+  }
 
   /* Stop searching before anything else. Left running, the poll keeps
      re-queueing this player as an ACTIVE searcher every 1.8s, so the server
