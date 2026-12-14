@@ -55,6 +55,45 @@
   .warriors b{color:var(--ink); font-size:17px; font-weight:800; margin:0 2px;}
   .warriors .wb{color:var(--blood2);}
 
+  /* The Monthly War: the home card, the weapon tiles under it, and the
+     announcement bar that stays at the top of every menu screen until closed. */
+  .war-card{display:flex; align-items:center; gap:12px; text-align:left; width:100%; max-width:430px; margin:10px auto 0; padding:11px 14px; color:var(--ink);
+    background:linear-gradient(180deg,#3a2a10,#241a0c); border:1px solid var(--gold); border-radius:12px; box-shadow:0 0 16px rgba(224,179,76,.16); transition:.15s;}
+  .war-card[hidden]{display:none;}
+  .war-card:hover{transform:translateY(-1px); box-shadow:0 0 22px rgba(224,179,76,.3);}
+  .war-card .wc-ic{font-size:30px; flex:none;}
+  .war-card .wc-body{flex:1 1 auto; min-width:0;}
+  .war-card b{display:block; color:var(--gold); letter-spacing:1.5px; font-size:15px;}
+  .war-card .wc-line{display:block; font-size:13.5px; color:var(--bone); margin-top:2px;}
+  .war-card .wc-prize{display:block; font-size:12px; color:#e6c98c; margin-top:2px;}
+  .war-card .wc-go{flex:none; color:var(--gold); font-size:22px;}
+
+  .wpn-promo{max-width:430px; margin:14px auto 0;}
+  .wpn-promo[hidden]{display:none;}
+  .wpn-promo h3{text-align:center; color:var(--dim); letter-spacing:3px; font-size:12px; font-weight:normal; margin-bottom:7px;}
+  .wpn-promo h3 b{color:var(--gold); letter-spacing:.5px; font-size:13px;}
+  .wpn-row{display:grid; grid-template-columns:repeat(3,1fr); gap:8px;}
+  .wpn-tile{display:flex; flex-direction:column; align-items:center; gap:2px; padding:9px 5px; color:var(--ink); text-align:center;
+    background:linear-gradient(180deg,var(--panel2),var(--panel)); border:1px solid #5a2a30; border-radius:11px; transition:.15s;}
+  .wpn-tile:hover{border-color:var(--blood2); transform:translateY(-1px); box-shadow:0 6px 18px rgba(160,10,20,.25);}
+  .wpn-tile .wi{font-size:26px;}
+  .wpn-tile .wn{font-size:12.5px; font-weight:bold; color:var(--bone);}
+  .wpn-tile .wd{font-size:11px; color:var(--dim); font-style:italic; line-height:1.25;}
+  .wpn-tile .wp{font-size:14px; font-weight:900; color:var(--gold); margin-top:2px;}
+  .wpn-tile .wp s{color:var(--dim); font-weight:normal; font-size:11.5px; margin-right:4px;}
+  .wpn-tile .wo{font-size:10.5px; color:#69c26b; letter-spacing:.5px;}
+  .wpn-foot{text-align:center; color:var(--dim); font-size:11.5px; font-style:italic; margin-top:6px;}
+
+  #annc{position:sticky; top:0; z-index:40; display:none; align-items:center; gap:10px; padding:10px 12px;
+    background:linear-gradient(180deg,#5a3d0c,#3a2708); border-bottom:2px solid var(--gold); color:var(--bone); box-shadow:0 6px 20px rgba(0,0,0,.55);}
+  #annc.on{display:flex;}
+  #annc .an-ic{font-size:28px; flex:none;}
+  #annc .an-body{flex:1 1 auto; min-width:0; font-size:13.5px; line-height:1.4; max-width:760px; margin:0 auto;}
+  #annc .an-body b{color:var(--gold);}
+  #annc .an-link{margin:0 0 0 4px; font-size:13px; color:var(--gold); font-weight:bold;}
+  #annc .an-x{flex:none; width:36px; height:36px; border-radius:50%; border:1px solid #8a6a2a; background:rgba(0,0,0,.35); color:var(--bone); font-size:18px; line-height:1;}
+  #annc .an-x:hover{border-color:var(--gold); color:var(--gold);}
+
   .me-card{display:flex; align-items:center; justify-content:center; gap:14px; margin:20px auto 6px; background:var(--panel); border:1px solid #3a2830; border-radius:14px; padding:12px 20px; width:fit-content;}
   .lg-badge{font-size:34px; filter:drop-shadow(0 2px 4px #000);}
   .me-card .r{font-size:26px; font-weight:bold; color:var(--bone);}
@@ -317,6 +356,22 @@
   .lb-row .kl{flex:none; width:60px; text-align:right; color:var(--blood2); font-size:12px;}
   .lb-gap{text-align:center; color:var(--dim); letter-spacing:6px; margin:2px 0 9px;}
   .lb-note{color:var(--dim); font-style:italic; text-align:center; margin:14px 6px;}
+  .lb-tabs{display:flex; justify-content:center; gap:8px; margin:14px 0 0;}
+  .lb-tabs[hidden]{display:none;}
+  .lb-tab{padding:8px 16px; border-radius:999px; border:1px solid #46303a; background:var(--panel); color:var(--dim); font-size:13px; font-weight:bold; letter-spacing:1px;}
+  .lb-tab.on{border-color:var(--gold); color:var(--gold); background:#3a2a10;}
+  .lb-prize{display:none; margin:0 0 14px; padding:11px 14px; border-radius:11px; background:#3a2a10; border:1px solid var(--gold); color:var(--bone); font-size:13.5px; line-height:1.5; text-align:center;}
+  .lb-prize.on{display:block;}
+  .lb-prize b{color:var(--gold);}
+  .lb-prize small{display:block; color:#e6c98c; font-size:12px; margin-top:5px; line-height:1.45;}
+  .lb-prize .lp-last{display:block; margin-top:8px; padding-top:8px; border-top:1px solid #6a5220; font-size:12.5px;}
+  .lb-row .pz{flex:none; font-size:16px;}
+  #go-war{display:none; margin:0 0 10px; color:var(--gold); font-size:14px; font-weight:bold;}
+  #go-war.on{display:block;}
+  #go-pitch{display:none; margin:0 0 14px; padding:10px 12px; border-radius:10px; background:#2a1216; border:1px solid #7d1620; font-size:13px; color:var(--bone); line-height:1.5;}
+  #go-pitch.on{display:block;}
+  #go-pitch b{color:var(--gold);}
+  #go-pitch button{display:block; margin:8px auto 0; padding:7px 14px; border-radius:8px; border:1px solid var(--blood2); background:#4a1219; color:var(--bone); font-size:13px; font-weight:bold; letter-spacing:.5px;}
   .center{text-align:center;}
 
   /* ---------- NUKE (bought in the black market, fired from under the board) ---------- */
@@ -530,6 +585,10 @@
   </radialGradient>
 </defs></svg>
 
+<!-- Announcements. Sticks to the top of every menu screen until the player
+     closes it with the X; hidden during a game so it never sits on the board. -->
+<div id="annc" role="status"><span class="an-ic" id="annc-ic">🏆</span><div class="an-body"><span id="annc-text"></span><button class="linkish an-link" id="annc-go"></button></div><button class="an-x" id="annc-x" aria-label="Close this announcement" title="Close">✕</button></div>
+
 <!-- ================= HOME ================= -->
 <div class="scr on" id="scr-home">
   <div class="title-wrap">
@@ -550,12 +609,24 @@
     </div>
   </div>
 
+  <button class="war-card" id="war-card" hidden title="Open this month's standings">
+    <span class="wc-ic">🏆</span>
+    <span class="wc-body"><b id="war-title">THE MONTHLY WAR</b><span class="wc-line" id="war-line"></span><span class="wc-prize" id="war-prize"></span></span>
+    <span class="wc-go">›</span>
+  </button>
+
+  <div class="wpn-promo" id="wpn-promo" hidden>
+    <h3 id="wpn-head">— THE BLACK MARKET —</h3>
+    <div class="wpn-row" id="wpn-row"></div>
+    <div class="wpn-foot">Hellfire and Mortar: five bot uses and one live charge each. Weapon games count for half points.</div>
+  </div>
+
   <div class="menu">
     <button class="mbtn primary" id="btn-bot"><span class="ic">🤖</span><span><b>Play vs Bot</b><span class="d">Fight the machine. Rated. Three difficulties.</span></span></button>
     <button class="mbtn" id="btn-live"><span class="ic">⚔️</span><span><b>Live 1v1</b><span class="d">15s search for a live opponent near your rating. No one about? You get a bot. Rated either way.</span></span></button>
     <button class="mbtn" id="btn-local"><span class="ic">🪑</span><span><b>Pass &amp; Play</b><span class="d">Two players, one screen. Unrated carnage.</span></span></button>
     <button class="mbtn" id="btn-stats"><span class="ic">🏆</span><span><b>Career &amp; Leagues</b><span class="d">Your rating, league ladder, and body count.</span></span></button>
-    <button class="mbtn" id="btn-board"><span class="ic">🏅</span><span><b>Leaderboard</b><span class="d">The deadliest players on GoreChess, ranked by rating.</span></span></button>
+    <button class="mbtn" id="btn-board"><span class="ic">🏅</span><span><b>Leaderboard</b><span class="d" id="board-teaser">The deadliest players on GoreChess, ranked by rating.</span></span></button>
     <button class="mbtn" id="btn-friends"><span class="ic">👥</span><span><b>Friends</b><span class="d">Add allies, answer requests, challenge them.</span></span><span class="mbtn-badge" id="friends-badge"></span></button>
     <button class="mbtn" id="btn-store"><span class="ic">☢️</span><span><b>Black Market</b><span class="d" id="store-teaser">Tactical nuke — $100. One shot, instant win, any match.</span></span></button>
     <button id="home-secure">🔒 Secure your account — it only exists in this browser</button>
@@ -650,7 +721,9 @@
 <div class="scr" id="scr-board">
   <div class="center" style="margin-top:10px"><button class="sbtn" id="btn-board-back">← Menu</button></div>
   <div class="lb-wrap">
+    <div class="lb-tabs" id="lb-tabs" hidden><button class="lb-tab on" data-tab="month">🏆 THIS MONTH</button><button class="lb-tab" data-tab="all">🏅 ALL TIME</button></div>
     <div class="lb-head"><div class="big-r" id="lb-title">🏅 LEADERBOARD</div><div class="sub" id="lb-sub">Ranked by rating · rated games only</div></div>
+    <div class="lb-prize" id="lb-prize"></div>
     <div id="lb-list"></div>
     <div class="lb-note" id="lb-note"></div>
   </div>
@@ -729,7 +802,9 @@
     <div class="go-rating" id="go-rating-row"><span id="go-r-old"></span> → <span id="go-r-new"></span> <span class="delta" id="go-delta"></span></div>
     <div id="go-league"></div>
     <div id="go-promo">🏆 LEAGUE PROMOTION!</div>
+    <div id="go-war"></div>
     <div id="go-kills"></div>
+    <div id="go-pitch"></div>
     <div class="go-btns">
       <button class="go" id="go-rematch">REMATCH</button>
       <button class="sbtn" id="go-menu" style="font-size:16px">Main Menu</button>
@@ -1153,6 +1228,10 @@ const Local = {
 
   /* Offline there is nobody to rank against; the screen says so. */
   async leaderboard(){ return null; },
+  /* Nor a Monthly War to fight in, nor a server to have paid a prize. */
+  async season(){ return null; },
+  async seasonMe(){ return null; },
+  async prizes(){ return []; },
 
   /* Offline there is no arena to search, so nobody is ever found and every
      search runs the full countdown into a bot — see findLiveOpponent(). */
@@ -1859,6 +1938,47 @@ function makeSupabaseBackend(){
       return {size: raw[0] ? raw[0].out_size|0 : 3, total: raw[0] ? raw[0].out_total|0 : 0, rows};
     },
 
+    /* The Monthly War (backend/009_monthly_war.sql): this month's board, the
+       caller's row riding along, and last month's two winners. null when the
+       server has no such function, so a client that reaches production before
+       the migration shows no war at all rather than an error. */
+    async season(){
+      const {data, error} = await sb.rpc('gc_season');
+      if(error){ if(noSuchRpc(error)) return null; throw error; }
+      if(!data) return null;
+      const rows = (data.rows || []).map(r=>{
+        const o = ugcOpp({id:r.id, name:r.name, av:r.av});
+        return {rank:r.rank|0, id:o.id, name:o.name, av:o.av, score:r.score|0, games:r.games|0,
+                wins:r.wins|0, losses:r.losses|0, draws:r.draws|0, kills:r.kills|0, me:!!r.me};
+      });
+      const last = (data.last || []).map(w=>{
+        const o = ugcOpp({name:w.name, av:w.av});
+        return {place:w.place|0, name:o.name, av:o.av, score:w.score|0};
+      });
+      return {season:data.season, endsAt:Date.parse(data.ends_at), serverNow:Date.parse(data.now),
+              size:data.size|0, total:data.total|0, rows, last};
+    },
+
+    /* The caller's own score and rank this month: two numbers, asked for at
+       start-up and after every rated game. */
+    async seasonMe(){
+      const {data, error} = await sb.rpc('gc_season_me');
+      if(error){ if(noSuchRpc(error)) return null; throw error; }
+      if(!data) return null;
+      return {season:data.season, endsAt:Date.parse(data.ends_at), serverNow:Date.parse(data.now),
+              total:data.total|0, rank:data.rank == null ? null : data.rank|0,
+              score:data.score|0, games:data.games|0};
+    },
+
+    /* Prizes the server has paid this account: gc_purchases rows on platform
+       'prize', external id YYYY-MM-<place>. Readable by their owner only. */
+    async prizes(){
+      const {data, error} = await sb.from('gc_purchases')
+        .select('external_id, product').eq('platform', 'prize').eq('status', 'granted');
+      if(error) throw error;
+      return (data || []).map(r=>({id:r.external_id, product:r.product}));
+    },
+
     async leaveArena(){
       try{
         const {data:{user}} = await sb.auth.getUser();
@@ -1899,6 +2019,14 @@ let ONLINE  = false;      // true once the Supabase backend is actually signed i
    nothing to clean up. Keyed by player id, so one player with three tabs
    open is one warrior. Offline (the Local backend) there is no channel and
    the line stays hidden rather than showing a made-up number. */
+/* The Monthly War and the announcement bar keep their state up here because
+   showScreen() below repaints the bar; the code is with the leaderboard. */
+const noSuchRpc = e => !!e && (e.code === 'PGRST202' || e.code === '42883');   // function not on the server yet
+let WAR = null;        // {season, endsAt, skew, total, rank, score, games} from gc_season_me()
+let WAR_OFF = false;   // the server has no season functions: no tab, no card
+let LB_TAB = 'month';  // which leaderboard tab is showing
+let ANNC = [];         // announcements waiting for their X, first one showing
+
 let presence = null;
 function presenceState(){
   const playing = !!(G && !G.over && G.mode !== 'local' && $('#scr-game').classList.contains('on'));
@@ -1976,7 +2104,7 @@ function anim(ms, fn, ease=easeOut){
     })(performance.now());
   });
 }
-function showScreen(id){ $$('.scr').forEach(s=>s.classList.remove('on')); $(id).classList.add('on'); presenceSync(); }
+function showScreen(id){ $$('.scr').forEach(s=>s.classList.remove('on')); $(id).classList.add('on'); presenceSync(); renderAnnc(); }
 function openOv(id){ $(id).classList.add('on'); }
 function closeOv(id){ $(id).classList.remove('on'); }
 
@@ -3610,6 +3738,7 @@ async function endGame(resigned=false, nuked=false){
 
   /* results + rating */
   const goRes = $('#go-result');
+  $('#go-war').classList.remove('on');      // filled in below, once the server has the result
   let score = null;  // player score for elo
   if(false){   // weapon matches are rated at half now (007); nothing is unrated any more
   } else if(G.mode==='local'){
@@ -3677,7 +3806,9 @@ async function endGame(resigned=false, nuked=false){
     if(promoted) $('#go-promo').textContent = `🏆 PROMOTED TO ${LEAGUES[li].name.toUpperCase()} LEAGUE!`;
     saveProfile();
     refreshHome();
+    if(res) showWarResult();     // not awaited: the verdict does not wait on the monthly board
   }
+  weaponPitch(G.mode !== 'local' && score === 0);
   $('#go-cause').textContent = cause + ((nuked || G.weaponUsed) ? ' · half points (weapons used)' : '');
   $('#go-kills').textContent = `☠ ${G.kills} pieces executed this game`;
   openOv('#ov-go');
@@ -3776,6 +3907,8 @@ function refreshHome(){
     : sale
       ? `${sale} — Nuke ${fmtUsd(salePrice('nuke', h.pct))} · Hellfire ${fmtUsd(salePrice('hellfire', h.pct))} · Mortar ${fmtUsd(salePrice('mortar', h.pct))}.`
       : `Nuke $${NUKE_PRICE_USD} · Hellfire $${PRODUCTS.hellfire.price} · Mortar $${PRODUCTS.mortar.price}. Half points when used.`;
+  renderWar();
+  renderWeaponPromo();
 }
 let STORE_PLAY = false;          // true once the Play Billing service has been seen
 const PLAY_PRICES = {};          // product -> localised price label from Play
@@ -3818,6 +3951,10 @@ let LB_SEQ = 0;   // a load that finishes after a newer one started is dropped
 async function refreshBoard(){
   const seq = ++LB_SEQ;
   const list = $('#lb-list'), note = $('#lb-note');
+  const war = ONLINE && !WAR_OFF;            // offline, or a server without 009: all-time only
+  $('#lb-tabs').hidden = !war;
+  $('#lb-prize').classList.remove('on');
+  if(war && LB_TAB === 'month') return refreshWarBoard(seq);
   $('#lb-title').textContent = '🏅 LEADERBOARD';
   $('#lb-sub').textContent = 'Ranked by rating · rated games only';
   list.innerHTML = ''; note.textContent = 'Loading…';
@@ -3848,6 +3985,204 @@ async function refreshBoard(){
     + (me && me.rank > lb.size ? `<div class="lb-gap">···</div>${row(me)}` : '');
   note.textContent = !top.length ? 'Nobody is ranked yet. Win a rated game and the board starts with you.'
                    : !me ? 'Finish a rated game — vs Bot or Live 1v1 — to get ranked.' : '';
+}
+function setBoardTab(t){
+  LB_TAB = t;
+  $$('#lb-tabs .lb-tab').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  refreshBoard();
+}
+const openWarBoard = ()=>{ showScreen('#scr-board'); setBoardTab('month'); };
+
+/* ---------------- the Monthly War ----------------
+   A monthly score that starts at 0 for everyone on the 1st (UTC) and moves
+   like the rating does; the server keeps it (backend/009_monthly_war.sql).
+   #1 at the end of the month is given a Hellfire Missile, #2 a Mortar Strike.
+   The iOS app has no weapons, so there it is a monthly board with no prizes. */
+const PRIZES_ON = !IOS_APP;
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const warMonth = season => MONTHS[(+String(season).slice(5, 7) || 1) - 1];
+/* "ends in 16d 5h", by the server's clock rather than this device's. */
+function warEnds(w){
+  const ms = w.endsAt - (Date.now() + (w.skew || 0));
+  if(!(ms > 0)) return 'ending now';
+  const d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4);
+  return 'ends in ' + (d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${Math.max(1, m)}m`);
+}
+function renderWar(){
+  const card = $('#war-card');
+  $('#board-teaser').textContent = !WAR ? 'The deadliest players on GoreChess, ranked by rating.'
+    : PRIZES_ON ? 'The Monthly War and the all-time ranks. Prizes for #1 and #2 every month.'
+    : 'The deadliest players on GoreChess: this month and all time.';
+  if(!WAR){ card.hidden = true; return; }
+  card.hidden = false;
+  $('#war-title').textContent = `${warMonth(WAR.season).toUpperCase()} WAR`;
+  $('#war-line').textContent = WAR.rank ? `Your score: ${WAR.score} · #${WAR.rank} of ${WAR.total}`
+    : WAR.games ? `Your score: ${WAR.score}`
+    : 'Everyone starts at 0. Win a rated game to get on the board.';
+  $('#war-prize').textContent = (PRIZES_ON
+    ? '1st wins a 🚀 Hellfire Missile · 2nd wins a 💣 Mortar Strike · '
+    : 'Scores reset every month · ') + warEnds(WAR);
+}
+/* Asks the server where this player stands. Resolves to the standing before
+   and after, so the game-over screen can show what the game was worth. */
+async function refreshWar(){
+  const before = WAR;
+  if(!ONLINE || WAR_OFF) return {before, now:WAR};
+  try{
+    const w = await Backend.seasonMe();
+    if(w) WAR = {...w, skew: w.serverNow - Date.now()};
+    else { WAR = null; WAR_OFF = true; }
+  }catch(e){ console.warn('monthly war unavailable', e); }
+  renderWar();
+  return {before, now:WAR};
+}
+async function refreshWarBoard(seq){
+  const list = $('#lb-list'), note = $('#lb-note'), prize = $('#lb-prize');
+  $('#lb-title').textContent = '🏆 THE MONTHLY WAR';
+  $('#lb-sub').textContent = 'Everyone starts every month at 0';
+  list.innerHTML = ''; note.textContent = 'Loading…';
+  let s = null, failed = false;
+  try{ s = await Backend.season(); }
+  catch(e){ failed = true; console.error('monthly war unavailable', e); }
+  if(seq !== LB_SEQ) return;
+  if(!s && !failed){               // this server runs no war: fall back to the ladder
+    WAR_OFF = true; LB_TAB = 'all';
+    return refreshBoard();
+  }
+  if(!s){
+    note.textContent = 'The monthly board could not be loaded. Check your connection and try again.';
+    return;
+  }
+  const skew = s.serverNow - Date.now();
+  $('#lb-title').textContent = `🏆 ${warMonth(s.season).toUpperCase()} WAR`;
+  $('#lb-sub').textContent = `${s.total} fighter${s.total===1?'':'s'} this month · ${warEnds({endsAt:s.endsAt, skew})} · score, then wins, then kills`;
+  prize.innerHTML = (PRIZES_ON
+      ? '🥇 <b>1st place</b> wins a 🚀 <b>Hellfire Missile</b> · 🥈 <b>2nd place</b> wins a 💣 <b>Mortar Strike</b>'
+        + '<small>Free to enter. Everyone\'s score goes back to 0 on the 1st of every month, so every month is anyone\'s. '
+        + 'Rated games only: vs Bot or Live 1v1. A game where a weapon is fired counts for half. '
+        + 'Prizes land in the winners\' arsenals when the month ends.</small>'
+      : 'Everyone\'s score goes back to 0 on the 1st of every month.<small>Rated games only: vs Bot or Live 1v1.</small>')
+    + (s.last.length ? '<span class="lp-last">Last month: '
+        + s.last.map(w => `${w.place===1?'🥇':'🥈'} ${esc(w.av || DEFAULT_AV)} <b>${esc(w.name)}</b> (${w.score})`).join(' · ')
+        + '</span>' : '');
+  prize.classList.add('on');
+  const top = s.rows.filter(r=>r.rank <= s.size);
+  const me  = s.rows.find(r=>r.me);
+  const row = r => {
+    const pz = PRIZES_ON && r.rank <= 2 && r.score > 0;      // a score of 0 wins nothing
+    return `<div class="lb-row${r.me?' me':''}${r.rank<=3?' top'+r.rank:''}">
+      <span class="rk">#${r.rank}</span><span class="av">${esc(r.av || DEFAULT_AV)}</span>
+      <span class="nm">${esc(r.name)}</span>${r.me?'<span class="you">(you)</span>':''}
+      ${pz ? `<span class="pz" title="On course for a ${r.rank===1?'Hellfire Missile':'Mortar Strike'}">${r.rank===1?'🚀':'💣'}</span>` : ''}
+      <span class="rt">${r.score}</span>
+      <span class="rec">${r.wins}W ${r.losses}L ${r.draws}D</span>
+      <span class="kl">${r.kills} ☠</span></div>`;
+  };
+  list.innerHTML = top.map(row).join('')
+    + (me && me.rank > s.size ? `<div class="lb-gap">···</div>${row(me)}` : '');
+  note.textContent = !top.length ? 'Nobody has scored this month yet. Win a rated game and the board starts with you.'
+                   : !me ? 'Finish a rated game this month, vs Bot or Live 1v1, to get on the board.' : '';
+}
+/* The game-over line: what this game did to the monthly score. */
+async function showWarResult(){
+  const r = await refreshWar();
+  if(!r.now) return;
+  const d = r.before && r.before.season === r.now.season ? r.now.score - r.before.score : null;
+  const el = $('#go-war');
+  el.textContent = `🏆 ${warMonth(r.now.season)} War: ${r.now.score}`
+    + (d == null ? '' : ` (${d>=0?'+':''}${d})`)
+    + (r.now.rank ? ` · #${r.now.rank} of ${r.now.total}` : '');
+  el.classList.add('on');
+}
+
+/* ---------------- advertising the weapons ---------------- */
+/* What the store charges for `k` today, as the store itself would print it. */
+function priceTag(k){
+  const offer = storeOffer(k, STORE_PLAY);
+  const list = PLAY_PRICES[k] || '$' + PRODUCTS[k].price;
+  return {list, now: offer.pct ? (PLAY_PRICES[offer.sku] || fmtUsd(offer.price)) : list,
+          pct: offer.pct|0, holiday: offer.holiday};
+}
+const WPN_PITCH = {nuke:'Ends the match. You win.', hellfire:'Wipes out a quadrant.', mortar:'Levels a 3×3 blast.'};
+/* Three tiles on the home page, each a door into the Black Market. Not in
+   the iOS app (no store there) and not offline (nothing can be bought). */
+function renderWeaponPromo(){
+  const box = $('#wpn-promo');
+  if(IOS_APP || !ONLINE){ box.hidden = true; return; }
+  let sale = null;
+  $('#wpn-row').innerHTML = ['nuke', ...WEAPONS].map(k=>{
+    const p = priceTag(k), owned = k === 'nuke' ? P.nukeUnlocked : arm(k).unlocked;
+    if(p.pct) sale = p;
+    return `<button class="wpn-tile" data-wpn="${k}"><span class="wi">${PRODUCTS[k].icon}</span>`
+      + `<span class="wn">${PRODUCTS[k].name}</span><span class="wd">${WPN_PITCH[k]}</span>`
+      + `<span class="wp">${p.pct ? `<s>${esc(p.list)}</s>` : ''}${esc(p.now)}</span>`
+      + (owned ? '<span class="wo">✔ ARMED</span>' : '') + '</button>';
+  }).join('');
+  $('#wpn-head').innerHTML = sale ? `🎉 <b>${esc(sale.holiday)}: ${sale.pct}% off today</b>` : '— THE BLACK MARKET —';
+  box.hidden = false;
+}
+/* After a rated defeat, to a player who owns nothing: what would have helped. */
+function weaponPitch(lost){
+  const el = $('#go-pitch');
+  const armed = P.nukeUnlocked || WEAPONS.some(k => arm(k).unlocked);
+  if(!lost || !ONLINE || IOS_APP || armed){ el.classList.remove('on'); el.innerHTML = ''; return; }
+  const t = k => { const p = priceTag(k); return `${PRODUCTS[k].icon} ${PRODUCTS[k].name} <b>${esc(p.now)}</b>`; };
+  el.innerHTML = `Outgunned? Bring firepower next time.<br>${t('mortar')} · ${t('hellfire')} · ${t('nuke')}`
+    + '<button>☢️ OPEN THE BLACK MARKET</button>';
+  el.querySelector('button').onclick = ()=> $('#btn-store').click();
+  el.classList.add('on');
+}
+
+/* ---------------- announcements ----------------
+   One bar at the top of every menu screen. It stays until the player closes
+   it with the X; what has been closed is remembered in this browser. */
+const ANNC_KEY = 'gc_annc_seen';
+const anncSeen = ()=>{ try{ return JSON.parse(localStorage.getItem(ANNC_KEY)) || []; }catch(e){ return []; } };
+function anncPush(a){
+  if(ANNC.some(x => x.id === a.id) || anncSeen().includes(a.id)) return;
+  if(a.first) ANNC.unshift(a); else ANNC.push(a);
+  renderAnnc();
+}
+function renderAnnc(){
+  const bar = $('#annc'), a = ANNC[0];
+  const show = !!a && !$('#scr-game').classList.contains('on');   // never over a board
+  bar.classList.toggle('on', show);
+  if(!show) return;
+  $('#annc-ic').textContent = a.icon;
+  $('#annc-text').innerHTML = a.html;
+  const go = $('#annc-go');
+  go.style.display = a.cta ? '' : 'none';
+  go.textContent = a.cta || '';
+}
+function anncClose(){
+  const a = ANNC.shift();
+  if(!a) return;
+  try{ localStorage.setItem(ANNC_KEY, JSON.stringify([...anncSeen(), a.id].slice(-40))); }catch(e){}
+  renderAnnc();
+}
+/* The news of the war itself. Only once the server is really running it. */
+function announceWar(){
+  if(!PRIZES_ON || !WAR) return;
+  anncPush({id:'monthly-war-1', icon:'🏆',
+    html:'<b>NEW: THE MONTHLY WAR.</b> Competitions and prizes, every month. Everyone\'s score starts at 0 on the 1st. '
+       + 'Finish the month <b>#1</b> and win a free 🚀 <b>Hellfire Missile</b>. Finish <b>#2</b> and win a 💣 <b>Mortar Strike</b>.',
+    cta:'See the standings ›', go:openWarBoard});
+}
+/* "You won" for every prize this account has been paid and not yet been told
+   about. The weapon itself is already in the arsenal start-up loaded. */
+async function announcePrizes(){
+  if(!ONLINE || !PRIZES_ON) return;
+  let won = [];
+  try{ won = await Backend.prizes(); }
+  catch(e){ console.warn('prizes unavailable', e); return; }
+  for(const w of won){
+    const m = /^(\d{4})-(\d{2})-(\d)$/.exec(w.id), pr = PRODUCTS[w.product];
+    if(!m || !pr) continue;
+    anncPush({id:'prize-' + w.id, first:true, icon:'🎖️',
+      html:`<b>YOU WON.</b> You finished <b>#${m[3]}</b> in the ${MONTHS[+m[2] - 1]} War. A free ${pr.icon} <b>${pr.name}</b> `
+         + 'is in your arsenal: five bot uses and one live charge.',
+      cta:'Open the Black Market ›', go:()=> $('#btn-store').click()});
+  }
 }
 
 function refreshStats(){
@@ -4027,8 +4362,13 @@ $('#ov-profile').addEventListener('click', socialClick);
 $('#btn-bot').onclick = ()=>{ sfx.ui(); openOv('#ov-bot'); };
 $('#btn-stats').onclick = ()=>{ sfx.ui(); refreshStats(); showScreen('#scr-stats'); };
 $('#btn-stats-back').onclick = ()=>{ sfx.ui(); showScreen('#scr-home'); };
-$('#btn-board').onclick = ()=>{ sfx.ui(); showScreen('#scr-board'); refreshBoard(); };
+$('#btn-board').onclick = ()=>{ sfx.ui(); showScreen('#scr-board'); setBoardTab(LB_TAB); };
 $('#btn-board-back').onclick = ()=>{ sfx.ui(); showScreen('#scr-home'); };
+$$('#lb-tabs .lb-tab').forEach(b => b.onclick = ()=>{ sfx.ui(); setBoardTab(b.dataset.tab); });
+$('#war-card').onclick = ()=>{ sfx.ui(); openWarBoard(); };
+$('#wpn-row').onclick = e=>{ if(e.target.closest('.wpn-tile')) $('#btn-store').click(); };
+$('#annc-x').onclick = ()=>{ sfx.ui(); anncClose(); };
+$('#annc-go').onclick = ()=>{ sfx.ui(); const a = ANNC[0]; if(a && a.go) a.go(); };
 $('#btn-friends').onclick = ()=>{ sfx.ui(); $('#friend-search').value=''; renderSearch(''); refreshFriends(); showScreen('#scr-friends'); };
 $('#btn-friends-back').onclick = ()=>{ sfx.ui(); showScreen('#scr-home'); };
 $('#btn-store').onclick = ()=>{
@@ -5236,6 +5576,8 @@ if(typeof Chess === 'undefined'){
     refreshHome();
     updateNukeUI();
     startPresence();                          // "Warriors on the battlefield" on the home page
+    refreshWar().then(announceWar);           // the Monthly War card, then the news of it
+    announcePrizes();                         // "you won" for a prize paid since the last visit
     if(!P.username) openIdentity(true);       // no handle yet — required before play
     if(!ONLINE) toast('Offline — playing locally. Progress won\'t sync.');
   })();
