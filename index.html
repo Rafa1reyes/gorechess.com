@@ -198,6 +198,16 @@
   .pl-bar.waiting{border-color:#5a4658;}
   .pl-bar.waiting .turnlamp{background:var(--gold); box-shadow:0 0 8px var(--gold);}
   .pl-bar.thinking .nm::after{content:' · sharpening…'; color:var(--gold); font-style:italic; font-weight:normal; font-size:12px; animation:pulse 1.1s infinite;}
+  /* Timed League: the turn countdown in a player's bar, the game clock up top */
+  .pl-bar .tclock{margin-left:auto; font-weight:bold; font-size:16px; font-variant-numeric:tabular-nums; color:var(--bone); padding:4px 9px; border-radius:7px; background:#1b1217; border:1px solid #46303a; white-space:nowrap;}
+  .pl-bar .tclock:empty{display:none;}
+  .pl-bar .tclock:not(:empty) + .turnlamp{margin-left:0;}
+  .pl-bar .tclock.low{color:#fff; background:#5c0f17; border-color:var(--blood2); animation:pulse .6s infinite;}
+  .gclock{font-weight:bold; font-size:17px; font-variant-numeric:tabular-nums; color:var(--gold); padding:6px 11px; border-radius:8px; border:1px solid #5a4658; background:var(--panel); white-space:nowrap;}
+  .gclock small{font-weight:normal; font-size:11px; color:var(--dim); margin-left:8px; letter-spacing:1px;}
+  .gclock.low{color:#fff; border-color:var(--blood2); background:#5c0f17;}
+  .gclock[hidden]{display:none;}
+  .tc-rules{color:var(--dim); font-size:13px; line-height:1.5; margin:0 0 16px;}
   .morgue{margin-left:8px; font-size:22px; color:#7a636c; max-width:230px; overflow:hidden; white-space:nowrap;}
   .morgue .pic{transform:rotate(90deg); opacity:.9; margin:0 -2px;}    /* bodies laid out */
   .morgue .pic.c-w{color:#e2d2b6;} .morgue .pic.c-b{color:#8d7288;}
@@ -320,6 +330,11 @@
 
   #fx{position:absolute; inset:0; z-index:6; pointer-events:none;}
   #redflash{position:absolute; inset:0; z-index:7; pointer-events:none; background:radial-gradient(circle, transparent 30%, rgba(164,15,24,.55)); opacity:0; transition:opacity .12s;}
+  .reaper{position:absolute; left:0; top:0; width:86px; height:108px; z-index:8; pointer-events:none; will-change:transform,opacity; transform-origin:50% 90%;
+    filter:drop-shadow(0 0 5px rgba(150,110,255,.35));}
+  .reaper svg{display:block; width:100%; height:100%; overflow:visible;}
+  .reaper .eye{animation:reaper-eye 1.1s ease-in-out infinite;}
+  @keyframes reaper-eye{50%{opacity:.35;}}
   #sky{position:absolute; inset:0; z-index:7; pointer-events:none; background:#05060c; opacity:0;}   /* Wrath of God: the light goes */
   #banner{position:absolute; inset:0; z-index:8; display:none; align-items:center; justify-content:center; pointer-events:none;}
   #banner.on{display:flex;}
@@ -474,6 +489,13 @@
   .prod .prod-pr{color:var(--gold); font-weight:900; flex:none;}
   .prod .prod-d{font-size:12.5px; color:var(--dim); line-height:1.4; margin-top:2px;}
   .prod .prod-own{font-size:12px; color:#e6c98c; margin-top:4px;}
+  .prod .prod-bonus{font-size:12px; color:#ffd76a; font-weight:bold; margin-top:4px;}
+  .prod .prod-bonus:empty{display:none;}
+  .prod .prod-bonus .kh, .prod .prod-ic .kh{vertical-align:-2px;}
+  .prod[hidden], #store-heads[hidden], .hall-buy[hidden]{display:none;}
+  .store-h{margin:18px 0 2px; color:var(--gold); letter-spacing:3px; font-size:15px;}
+  .hall-buy{text-align:center; margin:2px 0 8px;}
+  .hall-buy .hbtn{flex:none; padding:9px 18px;}
   .prod-buy{border-color:#8a5a12; background:linear-gradient(180deg,#6b430a,#31200a); color:#ffe9b0; font-size:14px; padding:10px 14px; flex:none;}
   .prod-buy:disabled{opacity:.55; cursor:default;}
   /* holiday sale: the list price struck through, the sale price beside it, and a banner */
@@ -665,6 +687,7 @@
   <div class="menu">
     <button class="mbtn primary" id="btn-bot"><span class="ic">🤖</span><span><b>Play vs Bot</b><span class="d">Fight the machine. Rated. Three difficulties.</span></span></button>
     <button class="mbtn" id="btn-live"><span class="ic">⚔️</span><span><b>Live 1v1</b><span class="d">15s search for a live opponent near your rating. No one about? You get a bot. Rated either way.</span></span></button>
+    <button class="mbtn" id="btn-timed"><span class="ic">⏳</span><span><b>Timed League</b><span class="d">Race the clock, 5 to 30 minutes. Miss a move and Death takes one of your pieces. Rated.</span></span></button>
     <button class="mbtn" id="btn-local"><span class="ic">🪑</span><span><b>Pass &amp; Play</b><span class="d">Two players, one screen. Unrated carnage.</span></span></button>
     <button class="mbtn" id="btn-hall" hidden><span class="ic">👑</span><span><b>Trophy Hall</b><span class="d" id="hall-teaser">Win a rated game and keep the king's head. Spend heads on army skins, finishing moves and weapons.</span></span></button>
     <button class="mbtn" id="btn-stats"><span class="ic">🏆</span><span><b>Career &amp; Leagues</b><span class="d">Your rating, league ladder, and body count.</span></span></button>
@@ -694,6 +717,7 @@
 <div class="scr" id="scr-game">
   <div class="game-top">
     <div class="gt-l">GORECHESS</div>
+    <div class="gclock" id="game-clock" hidden></div>
     <div class="gt-btns">
       <button class="sbtn" id="btn-sound">🔊 Sound</button>
       <button class="sbtn" id="btn-gore">🩸 Gore: MAX</button>
@@ -704,7 +728,7 @@
 
   <div class="game-layout">
     <div>
-      <div class="pl-bar" id="bar-top"><span class="av"></span><span class="nm"></span><span class="rt"></span><span class="morgue"></span><span class="turnlamp"></span></div>
+      <div class="pl-bar" id="bar-top"><span class="av"></span><span class="nm"></span><span class="rt"></span><span class="morgue"></span><span class="tclock"></span><span class="turnlamp"></span></div>
       <div id="board-fit">
         <div id="board-scale">
           <div id="board-shake">
@@ -723,7 +747,7 @@
           </div>
         </div>
       </div>
-      <div class="pl-bar" id="bar-bottom"><span class="av"></span><span class="nm"></span><span class="rt"></span><span class="morgue"></span><span class="turnlamp"></span></div>
+      <div class="pl-bar" id="bar-bottom"><span class="av"></span><span class="nm"></span><span class="rt"></span><span class="morgue"></span><span class="tclock"></span><span class="turnlamp"></span></div>
       <div class="demo-bar" id="demo-bar"></div>
       <div id="nuke-bar">
         <button id="btn-claim">🏳️ OPPONENT LEFT — CLAIM WIN<small>They haven't moved in over two minutes. Take the point.</small></button>
@@ -780,6 +804,7 @@
     <div class="lb-head"><div class="big-r">👑 THE TROPHY HALL</div></div>
     <div class="hall-bal"><span id="hall-kh"></span><span class="n" id="hall-heads">0</span>
       <span class="t"><b>KING'S HEADS</b>One for every rated win: you keep the head of the king you beat. A nuked king leaves nothing to keep.</span></div>
+    <div class="hall-buy" id="hall-buy" hidden><button class="hbtn" id="btn-hall-heads">GET MORE KING'S HEADS</button></div>
     <div class="lb-note" id="hall-note"></div>
     <div id="hall-body">
       <h3 class="hall-h">— ARMY SKINS —</h3>
@@ -793,7 +818,7 @@
       <div id="hall-load"></div>
       <div id="hall-wpn-wrap">
         <h3 class="hall-h">— WEAPONS FOR HEADS —</h3>
-        <p class="hall-sub">The Black Market's weapons, paid for in kings: two heads for every dollar. Same weapon either way. Weapon games count for half points.</p>
+        <p class="hall-sub">The Black Market's weapons, paid for in kings: ten heads for every dollar. Same weapon either way. Weapon games count for half points.</p>
         <div class="hall-grid" id="hall-weapons"></div>
       </div>
     </div>
@@ -819,7 +844,7 @@
 <div class="overlay" id="ov-bot">
   <div class="modal">
     <h2>⚔ CHOOSE YOUR VICTIM</h2>
-    <p class="sub">Bot games are rated.</p>
+    <p class="sub" id="bot-sub">Bot games are rated.</p>
     <div class="optrow" id="bot-levels">
       <button class="opt sel" data-lvl="0">🥩 Fodder<small>rating 600</small></button>
       <button class="opt" data-lvl="1">🗡 Soldier<small>rating 1000</small></button>
@@ -831,6 +856,28 @@
       <button class="opt" data-col="r">🎲 Random</button>
     </div>
     <button class="go" id="bot-go">DRAW BLOOD</button><br>
+    <button class="linkish" data-close>cancel</button>
+  </div>
+</div>
+
+<div class="overlay" id="ov-timed">
+  <div class="modal">
+    <h2>⏳ TIMED LEAGUE</h2>
+    <p class="sub">Miss a move and Death takes one of your pieces.</p>
+    <div class="optrow" id="tc-opts">
+      <button class="opt" data-tc="5">5 min<small>30 sec a move</small></button>
+      <button class="opt" data-tc="10">10 min<small>1 min a move</small></button>
+      <button class="opt" data-tc="15">15 min<small>90 sec a move</small></button>
+      <button class="opt" data-tc="20">20 min<small>2 min a move</small></button>
+      <button class="opt sel" data-tc="30">30 min<small>3 min a move</small></button>
+    </div>
+    <div class="optrow" id="tc-vs">
+      <button class="opt sel" data-vs="live">⚔️ Live 1v1</button>
+      <button class="opt" data-vs="bot">🤖 Bot</button>
+      <button class="opt" data-vs="local">🪑 Pass &amp; Play</button>
+    </div>
+    <p class="tc-rules">Death never takes a king or a queen. When the clock runs out, whoever has the most left on the board wins: pawns count 1, queens 3, every other piece 2.</p>
+    <button class="go" id="tc-go">START THE CLOCK</button><br>
     <button class="linkish" data-close>cancel</button>
   </div>
 </div>
@@ -933,6 +980,7 @@
         <div class="prod-nm">Tactical Nuke <span class="prod-pr" data-price="nuke">$100</span></div>
         <div class="prod-d">The enemy army is erased and the match ends in your favour. Instantly. Unlimited against bots, one charge against a real opponent.</div>
         <div class="prod-own" data-owned="nuke"></div>
+        <div class="prod-bonus" data-bonus="nuke"></div>
       </div>
       <button class="go prod-buy" data-buy="nuke">PURCHASE — $100</button>
     </div>
@@ -942,6 +990,7 @@
         <div class="prod-nm">Hellfire Missile <span class="prod-pr" data-price="hellfire">$40</span></div>
         <div class="prod-d">Pick a quadrant of the board. Every enemy piece in it dies, queens included — but it cannot kill a king. The game goes on. Five bot uses and one live charge per purchase.</div>
         <div class="prod-own" data-owned="hellfire"></div>
+        <div class="prod-bonus" data-bonus="hellfire"></div>
       </div>
       <button class="go prod-buy" data-buy="hellfire">PURCHASE — $40</button>
     </div>
@@ -951,8 +1000,14 @@
         <div class="prod-nm">Mortar Strike <span class="prod-pr" data-price="mortar">$15</span></div>
         <div class="prod-d">Pick a square. Three shells level the 3×3 around it. <b>Friendly fire is on</b>: your own pieces in the blast die too. It cannot kill kings or queens. Five bot uses and one live charge per purchase.</div>
         <div class="prod-own" data-owned="mortar"></div>
+        <div class="prod-bonus" data-bonus="mortar"></div>
       </div>
       <button class="go prod-buy" data-buy="mortar">PURCHASE — $15</button>
+    </div>
+    <div id="store-heads" hidden>
+      <h3 class="store-h">👑 KING'S HEADS</h3>
+      <p class="sub">Fifty cents a head. Spend them in the Trophy Hall on army skins, finishing moves and weapons. The bigger packs come with free heads.</p>
+      <div id="store-packs"></div>
     </div>
     <div class="nuke-demo" id="store-fine">Secure checkout by <b>Stripe</b> — we never see your card details. Your purchase is credited to your account once payment clears, usually within a minute. Questions or trouble: <b>spindola.software@gmail.com</b></div>
     <button class="linkish" data-close>close</button>
@@ -1371,9 +1426,32 @@ const PRODUCTS = {
 };
 const WEAPONS = ['hellfire', 'mortar'];
 
+/* --- King's Heads for money (backend/012_heads_store.sql) -------------------
+   Fifty cents a head, sold in packs: the bigger packs carry free heads and the
+   biggest a free Tactical Nuke. A weapon bought for money pays free heads too,
+   one for every dollar paid (so a holiday price pays fewer). The server owns
+   every one of these numbers (gc_head_packs, gc_credit_order); this is only
+   the price tag.
+
+   A pack with no Payment Link is not on sale on the web; on Android a pack is
+   on sale once Play Console lists a product with the same id. Each pack's
+   Payment Link MUST carry the metadata product=<id> (heads20 ...): the webhook
+   credits a pack by that tag and by nothing else, because a pack can cost the
+   same as a weapon. Packs have no holiday tiers. */
+const HEAD_PACKS = {
+  heads10:  {key:'heads10',  heads:10,  bonus:0,  nuke:false, price:5,   link:''},
+  heads20:  {key:'heads20',  heads:20,  bonus:5,  nuke:false, price:10,  link:''},
+  heads40:  {key:'heads40',  heads:40,  bonus:10, nuke:false, price:20,  link:''},
+  heads100: {key:'heads100', heads:100, bonus:50, nuke:false, price:50,  link:''},
+  heads200: {key:'heads200', heads:200, bonus:0,  nuke:true,  price:100, link:''},
+};
+for(const p of Object.values(HEAD_PACKS)){ p.total = p.heads + p.bonus; p.name = `${p.total} King's Heads`; p.icon = '👑'; }
+const WEAPON_HEADS = {nuke:100, hellfire:40, mortar:15};       // at list price: a head a dollar
+const weaponHeads = (product, paid) => Math.min(WEAPON_HEADS[product] || 0, Math.floor(paid));
+
 /* --- King's Heads and the Trophy Hall (backend/010_kings_heads.sql) ---------
    A rated win pays one King's Head. Heads buy army skins, finishing moves and
-   the Black Market's weapons (two heads a dollar). The ids and prices here
+   the Black Market's weapons (ten heads a dollar). The ids and prices here
    mirror gc_shop_items; the server's price list wins (gc_locker sends it) and
    a purchase is refused if the two disagree, never charged at another price.
 
@@ -1381,24 +1459,24 @@ const WEAPONS = ['hellfire', 'mortar'];
    tellable apart when both players wear the same one. Each palette is the six
    stops of the lathe gradient (see #gcW) and then the outline colour. */
 const SKINS = {
-  skin_frost:  {name:'Frostbite',   price:15, d:'Carved from glacier ice. Cold to the touch, colder to face.',
+  skin_frost:  {name:'Frostbite',   price:75, d:'Carved from glacier ice. Cold to the touch, colder to face.',
                 w:['#7fb4d9','#d9f1ff','#ffffff','#bfe3f7','#6aa3cc','#a9d4ee','#0d2a40'],
                 b:['#05101f','#1c4670','#2a629a','#123358','#050d1a','#173a60','#9fd4ff']},
-  skin_toxic:  {name:'Toxic Waste', price:15, d:'Glows in the dark. Do not lick the pieces.',
+  skin_toxic:  {name:'Toxic Waste', price:75, d:'Glows in the dark. Do not lick the pieces.',
                 w:['#6f9d1c','#d8ff6a','#f4ffc2','#b9ef3a','#5c8a12','#a4d82c','#16260a'],
                 b:['#06140a','#1d4a22','#2c6b2f','#123016','#040d06','#1a3d1d','#9dff5a'],
                 glow:{w:'rgba(190,255,60,.55)', b:'rgba(120,255,70,.5)'}},
-  skin_chrome: {name:'Chrome',      price:20, d:'Polished steel. Blood wipes right off.',
+  skin_chrome: {name:'Chrome',      price:100, d:'Polished steel. Blood wipes right off.',
                 w:['#8d949b','#e9eef2','#ffffff','#c5ccd3','#7b838b','#b4bcc4','#15191d'],
                 b:['#0c0e11','#3a4149','#555e68','#23282e','#090b0d','#2d3339','#c9d3dc']},
-  skin_gold:   {name:'Blood Gold',  price:30, d:'Solid gold against dried blood. Paid for in kings.',
+  skin_gold:   {name:'Blood Gold',  price:150, d:'Solid gold against dried blood. Paid for in kings.',
                 w:['#9a6a12','#f6d77a','#fff3c4','#e8b93e','#8a5a0c','#d6a02c','#2a1703'],
                 b:['#1a0406','#5e1016','#7d1a20','#36090d','#120304','#4a0d12','#f0c050']},
-  skin_molten: {name:'Molten',      price:40, d:'Forged in the pit and never allowed to cool.',
+  skin_molten: {name:'Molten',      price:200, d:'Forged in the pit and never allowed to cool.',
                 w:['#c23a05','#ff9a2e','#ffe08a','#ff7a1a','#a82c04','#f0661a','#3a0c00'],
                 b:['#0a0605','#2a1410','#3d1c14','#170b08','#070403','#24110d','#ff6a1a'],
                 glow:{w:'rgba(255,140,30,.7)', b:'rgba(255,90,20,.65)'}},
-  skin_wraith: {name:'Wraith',      price:50, d:'The ghosts of every piece you ever lost, back for more.',
+  skin_wraith: {name:'Wraith',      price:250, d:'The ghosts of every piece you ever lost, back for more.',
                 w:['#7fd9d2','#dffff9','#ffffff','#b6f2ea','#6cc4bd','#a5e8e0','#0c3a3a'],
                 b:['#12081f','#3b1d6b','#53309a','#241144','#0d0617','#2f1857','#c9a6ff'],
                 glow:{w:'rgba(120,255,240,.7)', b:'rgba(170,110,255,.7)'}, alpha:.84},
@@ -1406,14 +1484,14 @@ const SKINS = {
 /* Finishing moves. `verb` is what the kill feed says happened. The animation
    for each lives in XKILLS, next to the six the pieces are born with. */
 const MOVES = {
-  kill_crossbow: {name:'Crossbow',      icon:'🏹', price:15, verb:'SKEWERED',     d:'One bolt, straight through, and out the other side.'},
-  kill_sniper:   {name:'Sniper Rifle',  icon:'🎯', price:20, verb:'SNIPED',       d:'A red dot, a long breath, and a head that is no longer there.'},
-  kill_acid:     {name:'Acid Flask',    icon:'🧪', price:25, verb:'DISSOLVED',    d:'One throw. They melt into a puddle that stays on the board.'},
-  kill_flame:    {name:'Flamethrower',  icon:'🔥', price:30, verb:'TORCHED',      d:'A river of fire. Nothing left but ash and a scorch mark.'},
-  kill_saw:      {name:'Chainsaw',      icon:'🪚', price:40, verb:'SAWED IN HALF', d:'Up close, loud, and straight down the middle.'},
-  kill_smite:    {name:'Wrath of God',  icon:'⚡', price:50, verb:'SMITTEN',      d:'Lightning from a clear sky. The heavens pick a side.'},
+  kill_crossbow: {name:'Crossbow',      icon:'🏹', price:75, verb:'SKEWERED',     d:'One bolt, straight through, and out the other side.'},
+  kill_sniper:   {name:'Sniper Rifle',  icon:'🎯', price:100, verb:'SNIPED',       d:'A red dot, a long breath, and a head that is no longer there.'},
+  kill_acid:     {name:'Acid Flask',    icon:'🧪', price:125, verb:'DISSOLVED',    d:'One throw. They melt into a puddle that stays on the board.'},
+  kill_flame:    {name:'Flamethrower',  icon:'🔥', price:150, verb:'TORCHED',      d:'A river of fire. Nothing left but ash and a scorch mark.'},
+  kill_saw:      {name:'Chainsaw',      icon:'🪚', price:200, verb:'SAWED IN HALF', d:'Up close, loud, and straight down the middle.'},
+  kill_smite:    {name:'Wrath of God',  icon:'⚡', price:250, verb:'SMITTEN',      d:'Lightning from a clear sky. The heavens pick a side.'},
 };
-const HEAD_PRICE = {mortar:30, hellfire:80, nuke:200};     // two heads per dollar of list price
+const HEAD_PRICE = {mortar:150, hellfire:400, nuke:1000};   // ten heads per dollar of list price
 const DEFAULT_MOVE = {p:'Trench Dagger', n:'War Steed', b:'Machine Gun', r:'Rocket Launcher',
                       q:"Executioner's Blade", k:'Flintlock Pistol'};
 const PIECE_KEYS = ['p', 'n', 'b', 'r', 'q', 'k'];
@@ -1465,7 +1543,7 @@ const saleSku     = (product, pct) => `${product}_${pct}`;
 const baseProduct = sku => String(sku).replace(/_\d+$/, '');      // 'hellfire_50' -> 'hellfire'
 const salePrice   = (product, pct) => Math.round(PRODUCTS[product].price * (100 - pct)) / 100;
 const fmtUsd      = n => '$' + (Number.isInteger(n) ? n : n.toFixed(2));
-const ALL_SKUS    = Object.keys(PRODUCTS).flatMap(p => [p, ...SALE_TIERS.map(t => saleSku(p, t))]);
+const ALL_SKUS    = [...Object.keys(PRODUCTS).flatMap(p => [p, ...SALE_TIERS.map(t => saleSku(p, t))]), ...Object.keys(HEAD_PACKS)];
 
 /* Easter Sunday (Gregorian), Meeus/Jones/Butcher: [month (0-based), day]. */
 function easterSunday(y){
@@ -1692,12 +1770,14 @@ function makeSupabaseBackend(){
        actually move the balance. A redirect back proves nothing about whether
        money changed hands, so nothing is credited locally. */
     async purchase(product){
-      const pr = PRODUCTS[product];
-      const link = pr && storeOffer(product, false).link;   // the holiday tier's link on a sale day, else list price
+      const pack = HEAD_PACKS[product], pr = pack || PRODUCTS[product];
+      const link = pack ? pack.link : pr && storeOffer(product, false).link;   // the holiday tier's link on a sale day, else list price
       if(!link) return {ok:false, product, charges:0, reason:'unavailable'};
       const {data:{user}} = await sb.auth.getUser();
       if(!user) return {ok:false, product, charges:0};
+      /* A pack lands as King's Heads, so that is the balance to watch. */
       const bal = async ()=>{
+        if(pack){ const l = await B.locker(); const n = l ? l.heads|0 : 0; return {charges:n, heads:n}; }
         const e = await B.entitlements();
         return product === 'nuke' ? {charges:e.nukes, unlocked:e.unlocked} : e.arsenal[product];
       };
@@ -1711,8 +1791,10 @@ function makeSupabaseBackend(){
       const deadline = Date.now() + 120000;
       while(Date.now() < deadline){
         await wait(2500);
-        const b = await bal();
-        if(b.charges > before) return {ok:true, product, charges:b.charges, unlocked:b.unlocked};
+        let b;
+        try{ b = await bal(); }
+        catch(e){ continue; }        // a dropped request is not a failed payment: keep watching
+        if(b.charges > before) return {ok:true, product, charges:b.charges, unlocked:b.unlocked, heads:b.heads};
       }
       return {ok:false, product, charges:before, reason:'timeout'};
     },
@@ -1731,15 +1813,15 @@ function makeSupabaseBackend(){
        no outcome may say "nothing was charged", and nothing is consumed
        unless the server confirmed the credit. */
     async purchasePlay(svc, product){
-      const pr = PRODUCTS[product];
-      const held = product === 'nuke' ? P.nukes|0 : arm(product).charges;   // failures report the balance we already had
+      const pack = HEAD_PACKS[product], pr = pack || PRODUCTS[product];
+      const held = pack ? P.heads|0 : product === 'nuke' ? P.nukes|0 : arm(product).charges;   // failures report the balance we already had
 
       /* On a sale day the tier's own Play product is asked for first (it is
          listed at the sale price); if Play does not list it, the full-price
          one. Google sees the tier's product id; what gets credited is the
          base item (play-verify strips the suffix). */
       const h = holidayDiscount();
-      let sku = h ? saleSku(product, h.pct) : product;
+      let sku = h && !pack ? saleSku(product, h.pct) : product;   // packs have no holiday tier
       let details;
       try{
         details = await svc.getDetails([sku]);
@@ -1788,6 +1870,9 @@ function makeSupabaseBackend(){
           await playConsume(svc, purchaseToken);
           /* The server's answer carries the balance; re-read it only if not,
              and never let that re-read turn a delivered item into an error. */
+          const extra = {heads: v.body.heads, headsAdded: v.body.headsAdded, otherAccount: !!v.body.otherAccount};
+          /* A pack answers in heads; the store re-reads the nuke that comes with the biggest one. */
+          if(pack) return {ok:true, product, charges: typeof v.body.heads === 'number' ? v.body.heads : held, ...extra};
           let {charges, unlocked} = v.body;
           if(typeof charges !== 'number'){
             try{
@@ -1795,7 +1880,7 @@ function makeSupabaseBackend(){
               ({charges, unlocked} = product === 'nuke' ? {charges:e.nukes, unlocked:e.unlocked} : e.arsenal[product]);
             }catch(e){ console.warn('balance re-read failed', e); charges = held; }
           }
-          return {ok:true, product, charges, unlocked, otherAccount: !!v.body.otherAccount};
+          return {ok:true, product, charges, unlocked, ...extra};
         }
         if(outcome === 'pending'){
           // Paid by a slow method; Play itself completes or cancels it later.
@@ -1895,8 +1980,10 @@ function makeSupabaseBackend(){
        level, times the game, and reads weapon use from its own counters, so
        none of those are ours to report. null from botStart: a server that
        predates 010, where gc_apply_result is still the only way in. */
-    async botStart(level, color){
-      const {data, error} = await sb.rpc('gc_bot_start', {p_level: level|0, p_color: color === 'b' ? 'b' : 'w'});
+    async botStart(level, color, tc){
+      const args = {p_level: level|0, p_color: color === 'b' ? 'b' : 'w'};
+      if(tc) args.p_tc = tc|0;                       // Timed League: the referee checks a win on the clock against it
+      const {data, error} = await sb.rpc('gc_bot_start', args);
       if(noSuchRpc(error)) return null;
       if(error) throw error;
       return data || null;
@@ -1939,7 +2026,7 @@ function makeSupabaseBackend(){
        polls second is the one that creates the match, and the first side
        collects it on its next tick. A dropped socket would otherwise strand
        two players in a queue neither of them can see. */
-    findOpponent(signal){
+    findOpponent(signal, tc){
       return new Promise(async resolve=>{
         const {data:{user}} = await sb.auth.getUser();
         if(!user) return resolve(null);
@@ -1954,7 +2041,11 @@ function makeSupabaseBackend(){
 
         while(!done && !signal.aborted){
           try{
-            const {data, error} = await sb.rpc('gc_find_match');
+            /* Timed League pairs only like with like: the same clock (013). A
+               server that predates it has no timed arena, so nobody is found
+               and the bot takes the game, clock and all. */
+            const {data, error} = await sb.rpc('gc_find_match', tc ? {p_tc: tc} : {});
+            if(tc && noSuchRpc(error)){ await leave(); return resolve(null); }
             if(error) throw error;
             const r = Array.isArray(data) ? data[0] : data;
             if(r && r.out_match_id){
@@ -1983,13 +2074,20 @@ function makeSupabaseBackend(){
     /* One call per tick answers both questions: is the match over, and what
        has the opponent played since ply N. */
     async matchState(matchId, sincePly){
+      const a = Date.now();
       const {data, error} = await sb.rpc('gc_match_state',
         {p_match_id:matchId, p_since_ply:sincePly|0});
+      const b = Date.now();
       if(error) throw error;
       const r = Array.isArray(data) ? data[0] : data;
       return r && {status:r.out_status, result:r.out_result, cause:r.out_cause,
                    fen:r.out_fen, nukedBy:r.out_nuked_by,
-                   updatedAt:r.out_updated_at, moves:r.out_moves || []};
+                   updatedAt:r.out_updated_at, moves:r.out_moves || [],
+                   /* the clock of a timed match (013); all absent from an older server */
+                   tc:r.out_tc || null, t0:r.out_t0 || null, ends:r.out_ends || null,
+                   deadline:r.out_deadline || null, now:r.out_now || null,
+                   plies:r.out_plies == null ? null : r.out_plies|0,
+                   rtt:b - a, at:(a + b)/2};
     },
 
     async finishMatch(matchId, result, cause){
@@ -2003,6 +2101,17 @@ function makeSupabaseBackend(){
       const {data, error} = await sb.rpc('gc_claim_win', {p_match_id:matchId});
       if(error) throw error;
       return liveOutcome(data);
+    },
+
+    /* Timed League (013): "the side to move has run out of time at this ply".
+       The server checks its own clock before it believes us, and answers
+       {ok} or {ok:false, reason: early | stale | over | untimed | finished}. */
+    async timePenalty(matchId, ply, sq, fen){
+      const {data, error} = await sb.rpc('gc_time_penalty',
+        {p_match_id:matchId, p_ply:ply|0, p_sq:sq || null, p_fen:fen || null});
+      if(noSuchRpc(error)) return {ok:false, reason:'untimed'};
+      if(error) throw error;
+      return data;
     },
 
     /* Realtime is the accelerator, not the mechanism: it makes the opponent's
@@ -2088,14 +2197,14 @@ function makeSupabaseBackend(){
       if(error) throw error;
       const r = Array.isArray(data) ? data[0] : data;
       return r && r.out_id
-        ? ugcOpp({id:r.out_id, name:r.out_name, av:r.out_avatar, rating:r.out_rating})
+        ? ugcOpp({id:r.out_id, name:r.out_name, av:r.out_avatar, rating:r.out_rating, tc:tcOk(r.out_tc)})
         : null;
     },
 
     /* The green tick. Returns null when the searcher gave up first, which is
        common and must not be dressed up as a match. */
-    async acceptInvite(){
-      const {data, error} = await sb.rpc('gc_accept_invite');
+    async acceptInvite(tc){
+      const {data, error} = await sb.rpc('gc_accept_invite', tc ? {p_tc: tc} : {});   // their clock, or none
       if(error) throw error;
       const r = Array.isArray(data) ? data[0] : data;
       return r && r.out_match_id
@@ -2368,6 +2477,16 @@ const sfx = {
   win(){ [523,659,784,1046].forEach((f,i)=>tone({f0:f,dur:.3,type:'triangle',vol:.16,delay:i*.13})); },
   lose(){ tone({f0:300,f1:130,dur:.9,type:'sawtooth',vol:.16}); tone({f0:150,f1:70,dur:1,type:'sine',vol:.2,delay:.1}); },
   mate(){ noise({dur:1.1,vol:.7,f0:500,f1:50}); tone({f0:98,f1:30,dur:1.1,type:'sawtooth',vol:.3}); },
+  /* Death (the timed league): a bell, then the taking */
+  tick(){ tone({f0:1250,dur:.04,type:'square',vol:.06}); },
+  toll(){
+    tone({f0:196,dur:2.4,type:'sine',vol:.34}); tone({f0:393,dur:1.7,type:'sine',vol:.12});
+    tone({f0:588,dur:1.1,type:'triangle',vol:.05}); noise({dur:.05,vol:.22,ftype:'highpass',f0:2500});
+  },
+  reap(){
+    noise({dur:1.4,vol:.4,ftype:'bandpass',f0:280,f1:1500,q:.7});
+    tone({f0:92,f1:40,dur:1.5,type:'sawtooth',vol:.2}); tone({f0:880,f1:200,dur:1,type:'sine',vol:.06});
+  },
   /* the Trophy Hall's finishing moves */
   crank(){ for(let i=0;i<3;i++) noise({dur:.03,vol:.3,ftype:'highpass',f0:2400,delay:i*.09}); tone({f0:140,f1:210,dur:.26,type:'triangle',vol:.07}); },
   twang(){ tone({f0:330,f1:90,dur:.22,type:'triangle',vol:.25}); noise({dur:.1,vol:.3,ftype:'highpass',f0:1800,f1:5200}); },
@@ -2452,6 +2571,10 @@ FX.proj = (kind,x1,y1,x2,y2,ms,arc=0,gory=false)=> new Promise(res=>{
         rot:Math.atan2(y2-y1,x2-x1)});
   setTimeout(res, ms);
 });
+FX.reaped = (x,y,n=10,spread=14)=>{   // black smoke that climbs
+  for(let i=0;i<n;i++) addP({type:'dk', x:x+rnd(-spread,spread), y:y+rnd(-spread,spread), vx:rnd(-.55,.55), vy:rnd(-1.5,-.35),
+        g:-.006, life:rnd(.8,1.6), size:rnd(5.5,11.5), t:-rnd(0,.12)});
+};
 FX.bolt = (x1,y1,x2,y2)=>{          // lightning: one jagged stroke, gone in a fifth of a second
   const pts = [[x1,y1]], n = 7;
   for(let i=1;i<n;i++){ const t = i/n; pts.push([x1+(x2-x1)*t+rnd(-17,17), y1+(y2-y1)*t+rnd(-5,5)]); }
@@ -2595,12 +2718,18 @@ function fxLoop(now){
       case 's':
         fxCtx.globalAlpha = a*.35; fxCtx.fillStyle = p.col;
         fxCtx.beginPath(); fxCtx.arc(p.x,p.y,p.size*(1+k*2),0,7); fxCtx.fill(); break;
-      case 'fl': {                                      // flamethrower jet: swells and reddens as it travels
+      case 'fj': {                                      // flamethrower jet: swells and reddens as it travels
         fxCtx.globalCompositeOperation = 'lighter';
         fxCtx.globalAlpha = Math.min(1, a*2.6) * .62;
         fxCtx.fillStyle = k<.3 ? '#ffd76a' : (k<.68 ? '#ff7a1e' : '#c4211c');
         fxCtx.beginPath(); fxCtx.arc(p.x,p.y,p.size*(.5+k*1.25),0,7); fxCtx.fill();
         fxCtx.globalCompositeOperation = 'source-over'; break; }
+      case 'dk': {                                      // Death's smoke: a black core in a paler, ragged edge
+        const r = p.size*(1.25 + k*2.3), gr = fxCtx.createRadialGradient(p.x, p.y, r*.12, p.x, p.y, r);
+        gr.addColorStop(0, 'rgba(2,2,4,.96)'); gr.addColorStop(.5, 'rgba(9,8,13,.82)');
+        gr.addColorStop(.78, 'rgba(58,52,70,.3)'); gr.addColorStop(1, 'rgba(58,52,70,0)');
+        fxCtx.globalAlpha = Math.min(1, a*1.8); fxCtx.fillStyle = gr;
+        fxCtx.beginPath(); fxCtx.arc(p.x, p.y, r, 0, 7); fxCtx.fill(); break; }
       case 'sw': {                                      // chainsaw: body, bar, and a chain that runs
         const j = Math.sin(p.t*190)*1.3;
         fxCtx.globalAlpha = Math.min(1, a*5);
@@ -3307,7 +3436,7 @@ const XKILLS = {
     await anim(840, t=>{
       for(let i=0;i<4;i++){
         const a = ang + rnd(-.1,.1), sp = v*rnd(.85,1.15);
-        addP({type:'fl', x:mx, y:my, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp,
+        addP({type:'fj', x:mx, y:my, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp,
               life:dist/(sp*60) + rnd(.03,.14), size:rnd(5,9)});
       }
       g.style.transform = `translate(${rnd(-1.5,1.5) - cx*2}px,${rnd(-1.5,1.5) - sy*2}px)`;
@@ -3389,6 +3518,383 @@ const XKILLS = {
     await glide(A, G.lastTo, 340, easeInOut);
   },
 };
+/* ---------------------------------------------------------------------
+   DEATH. The timed league's penalty for running out the turn clock: a
+   skeleton in a black hooded robe walks onto the board with a scythe,
+   touches one piece, and it goes up in black smoke. Then he goes too.
+   About seven seconds in all. V is the victim's element, c its centre; the
+   caller owns the rules (who dies) and the engine. Drawn facing right.
+--------------------------------------------------------------------- */
+const REAPER_SVG = `<svg viewBox="0 0 96 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <ellipse cx="45" cy="116" rx="31" ry="4" fill="rgba(0,0,0,.5)"/>
+  <path d="M22 118 L30 6" stroke="#17100a" stroke-width="5" stroke-linecap="round"/>
+  <path d="M22 118 L30 6" stroke="#6a5238" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M30 5 C52 -5 80 5 92 30 C74 15 53 10 31 14 Z" fill="#d3dae1" stroke="#1b1f25" stroke-width="1.3" stroke-linejoin="round"/>
+  <path d="M33 9 C52 3 74 9 87 24" fill="none" stroke="#ffffff" stroke-width="1" opacity=".75"/>
+  <path d="M45 20 C33 20 27 30 28 42 C24 60 17 92 11 114 L19 109 L25 117 L32 109 L39 118 L46 110 L53 118 L60 110 L67 117 L73 110 L79 114 C74 92 66 60 62 42 C63 30 57 20 45 20 Z" fill="#09090d" stroke="#3a3a4a" stroke-width="1.3" stroke-linejoin="round"/>
+  <path d="M40 50 C38 75 34 95 29 110 M52 52 C55 78 60 96 65 110 M46 56 C46 80 46 98 46 108" fill="none" stroke="#20202b" stroke-width="1.5"/>
+  <path d="M33 44 C26 50 21 58 21 66 L30 69 C31 60 35 54 40 50 Z" fill="#0b0b10" stroke="#3a3a4a" stroke-width="1.2" stroke-linejoin="round"/>
+  <g fill="#ebe5d0" stroke="#22201a" stroke-width=".6"><circle cx="25.6" cy="68.5" r="2.9"/><rect x="21.4" y="66" width="8.6" height="2.2" rx="1"/><rect x="21.2" y="69.4" width="8.8" height="2.2" rx="1"/></g>
+  <path d="M45 11 C29 11 23 26 26 41 C32 48 59 48 64 41 C67 26 61 11 45 11 Z" fill="#0c0c11" stroke="#3a3a4a" stroke-width="1.3" stroke-linejoin="round"/>
+  <ellipse cx="48" cy="31" rx="10.5" ry="12.5" fill="#000"/>
+  <g>
+    <ellipse cx="49" cy="28.6" rx="7.6" ry="8" fill="#ece6d2"/>
+    <rect x="44.4" y="33.6" width="9.4" height="6.6" rx="2.2" fill="#d8d1ba"/>
+    <ellipse cx="46" cy="28.8" rx="2.3" ry="2.7" fill="#050505"/><ellipse cx="52.6" cy="28.8" rx="2.3" ry="2.7" fill="#050505"/>
+    <circle class="eye" cx="46.2" cy="29.2" r=".95" fill="#ff2a2a"/><circle class="eye" cx="52.8" cy="29.2" r=".95" fill="#ff2a2a"/>
+    <path d="M49.3 31.8 L48 34.4 H50.6 Z" fill="#050505"/>
+    <path d="M45 36.6 H53.4 M46.6 36.6 V39.6 M48.6 36.6 V39.8 M50.6 36.6 V39.8 M52.4 36.6 V39.6" stroke="#3a352a" stroke-width=".7" fill="none"/>
+  </g>
+  <g class="reach">
+    <path d="M55 41 L79 49 L80 51 L78 53 L80 55 L77 58 L53 55 Z" fill="#0b0b10" stroke="#3a3a4a" stroke-width="1.2" stroke-linejoin="round"/>
+    <g stroke="#ebe5d0" stroke-width="1.5" stroke-linecap="round" fill="#ebe5d0">
+      <circle cx="82" cy="54" r="2.5" stroke="none"/>
+      <path d="M83.5 52.4 L89 50.2 M84 54.4 L92 54.4 M83.5 56 L89 58.2 M82 56.4 L84.6 60" fill="none"/>
+    </g>
+  </g>
+</svg>`;
+async function deathTakes(V, c){
+  const tok = gameToken, gone = ()=> tok !== gameToken;
+  const wrap = $('#board-wrap'), sky = $('#sky');
+  const el = document.createElement('div');
+  el.className = 'reaper';
+  el.innerHTML = REAPER_SVG;
+  const reach = el.querySelector('.reach');
+  const arm = deg => reach.setAttribute('transform', `rotate(${deg} 56 46)`);
+  const W = 86, H = 108, TIPX = 82, TIPY = 49;                 // the fingertip, in the figure's own pixels
+  const fromLeft = c.x > 256, dir = fromLeft ? 1 : -1;          // he walks the long way across
+  const tx = c.x - dir*13;                                     // where the finger lands
+  const x1 = fromLeft ? tx - TIPX : tx - (W - TIPX);
+  const x0 = fromLeft ? -W - 6 : 518;
+  const y = Math.max(-6, Math.min(512 - H + 4, c.y - 6 - TIPY));
+  const put = (x, bob=0, tilt=0, op=1) => {
+    el._x = x;
+    el.style.transform = `translate(${x}px,${y + bob}px) rotate(${tilt}deg) scaleX(${dir})`;
+    el.style.opacity = op;
+  };
+  arm(72);
+  put(x0, 0, 0, 0);
+  wrap.appendChild(el);
+  try{
+    sky.style.transition = 'opacity .7s'; sky.style.background = '#06040a'; sky.style.opacity = .34;
+    sfx.toll();
+    /* he walks on: a slow, bobbing glide that drags smoke behind it */
+    let puff = 0;
+    await anim(3100, (t, raw)=>{
+      if(gone()) return;
+      const x = x0 + (x1 - x0)*t;
+      put(x, Math.sin(raw*Math.PI*9)*2.6, Math.sin(raw*Math.PI*4.5)*1.6, Math.min(1, raw*5));
+      if(raw - puff > .035){ puff = raw; FX.reaped(x + W/2 - dir*14, y + H - 10, 1, 10); }
+    }, easeInOut);
+    if(gone()) return;
+    put(x1);
+    await wait(320);
+    if(gone()) return;
+    /* the hand comes up, and the piece knows */
+    shiver(V, 620, 2);
+    await anim(560, t=> arm(72 - 78*t), easeInOut);
+    await wait(240);
+    if(gone()) return;
+    /* the touch */
+    sfx.reap();
+    FX.shake = 7;
+    FX.ring(tx, c.y - 6);
+    const g = inner(V);
+    g.style.transformOrigin = '50% 70%';
+    await anim(380, t=>{ g.style.filter = `brightness(${1 - t}) saturate(${1 - t})`; });
+    FX.reaped(c.x, c.y, 16, 15);
+    let last = 0;
+    await anim(1250, (t, raw)=>{
+      if(gone()) return;
+      g.style.transform = `scale(${1 + .3*t}, ${1 + .65*t}) translateY(${-9*t}px)`;
+      g.style.filter = `brightness(0) blur(${(5*t).toFixed(2)}px)`;
+      V.style.opacity = 1 - raw;
+      if(raw - last > .05){ last = raw; FX.reaped(c.x + rnd(-6,6), c.y - 4 - 26*raw, 3, 14); }
+    }, easeIn);
+    V.remove();
+    await anim(300, t=> arm(-6 + 78*t), easeInOut);
+    if(gone()) return;
+    /* and then he is smoke too */
+    sky.style.transition = 'opacity .9s'; sky.style.opacity = 0;
+    FX.reaped(x1 + W/2, y + H*.55, 18, 26);
+    let l2 = 0;
+    await anim(950, (t, raw)=>{
+      if(gone()) return;
+      put(x1, -5*t, 0, 1 - raw);
+      el.style.filter = `blur(${(3.5*t).toFixed(2)}px)`;
+      if(raw - l2 > .06){ l2 = raw; FX.reaped(x1 + W/2 + rnd(-18,18), y + H*(.85 - .6*raw), 3, 16); }
+    }, easeIn);
+  }finally{
+    el.remove();
+    sky.style.transition = 'opacity .4s'; sky.style.opacity = 0;
+    if(V.isConnected) V.remove();
+  }
+}
+
+/* =====================================================================
+   TIMED LEAGUE — a game clock, a turn clock, and what waits at the end
+   of each.
+
+   The game lasts tc minutes of wall time, and each move gets tc*6 seconds
+   (5 min: 30 s ... 30 min: 3 min). Miss a move and Death takes one of
+   the slow side's pieces, never a king or a queen; the move is still
+   theirs to make and the turn clock starts again. When the game clock
+   runs out the pieces are counted: pawn 1, queen 3, everything else 2.
+
+   A live match keeps its clock on the server (013): this side draws it,
+   and reports a missed deadline that the server then checks for itself.
+   Bot and Pass & Play games keep their clock here.
+===================================================================== */
+const TIME_CONTROLS = [5, 10, 15, 20, 30];
+const tcOk = tc => TIME_CONTROLS.includes(tc|0) ? tc|0 : null;
+const turnSecs = tc => tc * 6;
+const tcTurnLabel = tc => { const n = turnSecs(tc); return n % 60 || n < 60 ? `${n} sec` : `${n/60} min`; };
+const tcLabel = tc => `${tc} min, ${tcTurnLabel(tc)} a move`;
+const PIECE_POINTS = {p:1, n:2, b:2, r:2, q:3, k:0};
+function piecePoints(ch){
+  const pts = {w:0, b:0};
+  ch.board().forEach(row => row.forEach(q => { if(q) pts[q.color] += PIECE_POINTS[q.type]; }));
+  return pts;
+}
+
+const CLK = {timer:null, off:0, rtt:null, beep:0, last:0, seenAt:0, hiddenAt:0};
+/* the clock every deadline is written in: the server's for a live match, this device's otherwise */
+const clockNow = () => Date.now() + (G && G.mode === 'live' ? CLK.off : 0);
+const timedSide = c => !!G && (G.mode !== 'bot' || c === G.playerColor);   // nobody times the machine
+const fmtClock = ms => { const n = Math.max(0, Math.ceil(ms/1000)); return Math.floor(n/60) + ':' + String(n % 60).padStart(2, '0'); };
+const hash32 = str => { let h = 2166136261; for(let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+
+function stopClock(){ if(CLK.timer){ clearInterval(CLK.timer); CLK.timer = null; } }
+function runClock(){
+  stopClock();
+  CLK.beep = 0; CLK.last = 0; CLK.seenAt = 0;
+  if(G && G.tc && !G.over) CLK.timer = setInterval(clockTick, 250);
+  paintClocks();
+}
+/* a new game: both clocks from zero. A live match swaps in the server's the moment it answers. */
+function newGameClock(){
+  if(G && G.tc){
+    const now = clockNow();
+    G.t0 = now; G.ends = now + G.tc*60000;
+    armTurn(now);
+  }
+  runClock();
+}
+/* a new turn: the limit counts from here (a live match allows for the kill still playing out) */
+function armTurn(from){
+  if(!G || !G.tc) return;
+  const t = from == null ? clockNow() + (G.mode === 'live' ? 4000 : 0) : from;
+  G.turnFrom = t;
+  G.deadlineFor = G.chess.turn();
+  G.deadline = timedSide(G.deadlineFor) ? t + turnSecs(G.tc)*1000 : null;
+  paintClocks();
+}
+function paintClocks(now){
+  const gc = $('#game-clock'), bt = $('#bar-bottom .tclock'), tp = $('#bar-top .tclock');
+  if(!gc || !bt || !tp) return;
+  const put = (el, txt, low) => { if(el.textContent !== txt) el.textContent = txt; el.classList.toggle('low', !!low); };
+  if(!G || !G.tc || G.over){ gc.hidden = true; put(bt, ''); put(tp, ''); return; }
+  now = now == null ? clockNow() : now;
+  const left = G.ends - now, face = '⏳ ' + fmtClock(left);
+  if(gc._face !== face){ gc._face = face; gc.innerHTML = `${face}<small>${G.tc} MIN</small>`; }
+  gc.hidden = false;
+  gc.classList.toggle('low', left <= 60000);
+  const t = G.chess.turn(), mine = t === G.bottomColor ? bt : tp;
+  put(mine === bt ? tp : bt, '');
+  if(G.deadline == null || G.deadlineFor !== t){ put(mine, ''); CLK.beep = 0; return; }   // the machine's move, or a kill still playing
+  const turnLeft = Math.min(G.deadline, G.ends) - now;
+  const low = turnLeft <= 10000;
+  put(mine, fmtClock(turnLeft), low);
+  /* the last five seconds tick out loud, for whoever is at this device */
+  const n = Math.ceil(turnLeft/1000);
+  if(low && !G.busy && humanControls(t) && n >= 1 && n <= 5){ if(n !== CLK.beep){ CLK.beep = n; sfx.tick(); } }
+  else if(n > 5) CLK.beep = 0;
+}
+/* A bot or couch game is only played while someone is looking at it: time
+   the page spent hidden, frozen or closed is handed back to both clocks, so
+   walking away neither costs a piece nor runs the clock out on a lead. A
+   live match runs on the server's clock, which waits for no one. */
+function shiftClock(ms){
+  if(!G || !G.tc || G.over || G.mode === 'live' || !(ms > 0)) return;
+  G.t0 += ms; G.ends += ms;
+  if(G.turnFrom) G.turnFrom += ms;
+  if(G.deadline != null) G.deadline += ms;
+}
+document.addEventListener('visibilitychange', ()=>{
+  const real = Date.now();
+  if(document.hidden){ CLK.hiddenAt = real; return; }
+  if(CLK.hiddenAt) shiftClock(real - CLK.hiddenAt);
+  CLK.hiddenAt = 0; CLK.last = real;
+  paintClocks();
+});
+function clockTick(){
+  if(!G || G.over || !G.tc){ stopClock(); paintClocks(); return; }
+  if(G.mode !== 'live'){
+    const real = Date.now();
+    if(document.hidden){ CLK.last = real; return; }
+    if(CLK.last && real - CLK.last > 5000) shiftClock(real - CLK.last);   // frozen with no warning
+    CLK.last = real;
+    if(real - CLK.seenAt > 2000){ CLK.seenAt = real; try{ localStorage.setItem('gorechess_seen', String(real)); }catch(e){} }
+  }
+  const now = clockNow();
+  paintClocks(now);
+  if(G.busy || G.clkBusy) return;                    // a kill is never interrupted; the clock waits for it
+  if(now >= G.ends + (G.mode === 'live' ? 700 : 0)) return timeUp();
+  if(G.deadline != null && G.deadlineFor === G.chess.turn() && now >= G.deadline) turnExpired(now);
+}
+/* the game clock ran out: count what is left standing */
+function timeUp(){
+  if(!G || G.over) return;
+  const pts = piecePoints(G.chess);
+  G.timeUp = pts;
+  feed(`⏳ <b>Time.</b> The pieces are counted: White ${pts.w}, Black ${pts.b}.`, true);
+  endGame();
+}
+
+/* Which pieces Death may take from the side to move: never the king or the
+   queen, and never one whose loss would leave the OTHER king in check with
+   the slow side still to move, which is a position chess has no rule for. */
+function deathCandidates(color){
+  const out = [], base = G.chess.fen(), other = color === 'w' ? 'b' : 'w';
+  for(const sq of ALL_SQUARES){
+    const q = G.chess.get(sq);
+    if(!q || q.color !== color || q.type === 'k' || q.type === 'q') continue;
+    const ch = new Chess(base);
+    ch.remove(sq);
+    const f = ch.fen().split(' ');
+    f[1] = other; f[3] = '-';
+    const probe = new Chess();
+    if(probe.load(f.join(' ')) && probe.in_check()) continue;
+    out.push(sq);
+  }
+  return out.sort();
+}
+/* The position once he has taken it: the piece gone, the same side still to
+   move, and the castling right buried with the rook that carried it. */
+function fenAfterPenalty(sq){
+  const ch = new Chess(G.chess.fen());
+  ch.remove(sq);
+  const f = ch.fen().split(' ');
+  const right = {h1:'K', a1:'Q', h8:'k', a8:'q'}[sq];
+  if(right) f[2] = f[2].replace(right, '') || '-';
+  return f.join(' ');
+}
+const ALL_SQUARES = [...'abcdefgh'].flatMap(f => [1,2,3,4,5,6,7,8].map(r => f + r));   // a1..h8, already in order
+const NOTHING_TO_TAKE = '☠ Out of time, and nothing left that Death may take. The turn clock starts again.';
+
+async function turnExpired(now){
+  const g = G, mover = g.chess.turn(), ply = livePly();
+  if(g.mode === 'live' && g.matchId) return liveTurnExpired(mover, ply, now);
+  const cands = deathCandidates(mover);
+  if(!cands.length){ feed(NOTHING_TO_TAKE, true); armTurn(); saveGame(); return false; }
+  return applyDeath(mover, pick(cands), ply);
+}
+/* Against a real opponent the server is the timekeeper. Both sides report a
+   missed deadline and it takes the first report that is really due; the slow
+   side's own client reports first, so the two rarely collide. The victim is
+   not ours to choose and not theirs: both boards derive the same square. */
+async function liveTurnExpired(mover, ply, now){
+  const g = G, id = g.matchId, mine = mover === g.playerColor;
+  if(typeof Backend.timePenalty !== 'function') return false;
+  if(g.dtAsk === ply && now < g.dtRetry) return false;
+  if(!mine && now < g.deadline + 1500) return false;
+  const cands = deathCandidates(mover);
+  const sq = cands.length ? cands[hash32(id + ':' + ply) % cands.length] : null;
+  const fen = sq ? fenAfterPenalty(sq) : g.chess.fen();
+  g.dtAsk = ply; g.dtRetry = now + 4000;
+  g.clkBusy = true;
+  if(mine){ g.busy = true; cancelDrag(); clearHints(); updateNukeUI(); }   // no moving while the verdict is out
+  let r = null;
+  try{ r = await Promise.race([Backend.timePenalty(id, ply, sq, fen), wait(7000).then(()=> null)]); }
+  catch(e){ console.warn('could not report the missed move', e); }
+  if(G !== g) return false;
+  g.clkBusy = false;
+  if(mine){ g.busy = false; updateNukeUI(); }
+  if(g.over || !r) return false;                      // no answer: the next tick asks again
+  if(r.ok) return applyDeath(mover, sq, ply, r.deadline ? Date.parse(r.deadline) : null);
+  if(r.reason === 'early'){ if(r.deadline){ g.deadline = Date.parse(r.deadline); g.deadlineFor = mover; } return false; }
+  if(r.reason === 'over'){ g.ends = Math.min(g.ends, clockNow() - 700); return false; }      // the next tick counts the pieces
+  if(r.reason === 'untimed'){ g.tc = null; stopClock(); paintClocks(); return false; }
+  relayTick();                                        // stale or finished: something else landed first, and the relay knows what
+  return false;
+}
+/* Death walks. deathTakes() is the theatre; this is the rule: one piece of
+   the slow side is gone and it is still their move. `ply` is the half-move
+   it stands in for, so a penalty that reaches us twice (our own report, then
+   the relay) is only ever carried out once. `quick`: no walk, the piece just
+   goes up in smoke; for penalties that piled up while this side was away,
+   so that watching them does not cost the next deadline too. */
+async function applyDeath(mover, sq, ply, nextDeadline, quick){
+  const g = G;
+  if(!g || g.over) return false;
+  g.dt = g.dt || new Set();
+  if(g.dt.has(ply)) return false;
+  const q = sq ? g.chess.get(sq) : null, V = sq ? g.pieces.get(sq) : null;
+  if(sq && (!q || !V || q.color !== mover || q.type === 'k' || q.type === 'q')){
+    console.warn('refused a penalty on', sq);         // not a piece he may take on this board: we have drifted
+    if(g.mode === 'live') resyncFromServer();
+    return false;
+  }
+  g.dt.add(ply);
+  if(relay && g.mode === 'live') relay.applied = Math.max(relay.applied, ply + 1);
+  if(!sq){
+    feed(NOTHING_TO_TAKE, true);
+    g.plyBase = (g.plyBase|0) + 1;                    // the server still counted the half-move
+    armTurn(); if(nextDeadline) g.deadline = nextDeadline;
+    saveGame();
+    return true;
+  }
+  const tok = gameToken;
+  g.busy = true;
+  disarm(); cancelDrag(); clearHints();
+  if($('#ov-promo').classList.contains('on')) $('#promo-cancel').click();   // a promotion left hanging is off
+  updateNukeUI();
+  const fen = fenAfterPenalty(sq), plies = livePly() + 1;
+  if(g.log) g.log.push('DT:' + sq);                   // the referee replays it with the rest (010, 011)
+  const whose = g.mode === 'local' ? (mover === 'w' ? "White's" : "Black's")
+              : mover === g.playerColor ? 'your' : `<b class="opp-nm">${esc(g.opp.name)}</b>'s`;
+  feed(`☠ <b>Out of time.</b> Death takes ${whose} <span class="${q.color === 'w' ? 'pw' : 'pb'}">${pieceIcon(q.type, q.color)} ${NAME[q.type]}</span> on ${sq}.`, true);
+  if(quick){
+    const c = ctr(sq);
+    FX.reaped(c.x, c.y, 16, 15);
+    V.remove();
+  } else {
+    haptic('mate');
+    await deathTakes(V, ctr(sq));
+  }
+  if(tok !== gameToken || G !== g || g.over) return false;   // the match ended while he walked
+  g.pieces.delete(sq);
+  g.chess.load(fen);
+  g.plyBase = plies;
+  syncPieces(); syncCheck(); setTurnLamps();
+  g.busy = false;
+  updateNukeUI();
+  if(g.chess.game_over()) endGame();                  // he can leave a king with nowhere to go
+  else { armTurn(); if(nextDeadline) g.deadline = nextDeadline; saveGame(); }
+  return true;
+}
+/* A live match's clock, as the server tells it on every poll. */
+function syncClock(st){
+  if(!G || G.mode !== 'live' || !st) return;
+  if(st.now && st.at){
+    if(CLK.rtt == null || st.rtt <= CLK.rtt){ CLK.off = Date.parse(st.now) - st.at; CLK.rtt = st.rtt; }
+    else CLK.rtt += 15;                               // an old best reading ages out
+  }
+  const tc = tcOk(st.tc);
+  if(!tc || !st.t0 || !st.ends){
+    /* the server says this match has no clock, so it has none */
+    if(G.tc && st.now && st.status === 'active'){ G.tc = null; stopClock(); paintClocks(); }
+    return;
+  }
+  G.tc = tc;
+  G.t0 = Date.parse(st.t0); G.ends = Date.parse(st.ends);
+  /* its deadline belongs to the position it has; ours may be a move ahead or behind */
+  if(st.deadline && !G.busy && (st.plies == null || st.plies === livePly())){
+    G.deadline = Date.parse(st.deadline); G.deadlineFor = G.chess.turn();
+  }
+  if(!CLK.timer) runClock();
+}
+
 /* the finishing move a piece of this colour kills with, or null for its own */
 const killMoveOf = (color, piece) => {
   const l = loadOf(color), id = l && l.kills && l.kills[piece];
@@ -3465,7 +3971,7 @@ async function doMove(mv, opt={}){
   updateNukeUI();
 
   if(G.chess.game_over()) endGame();
-  else { saveGame(); maybeBotMove(); }   // persist so a refresh can resume this match
+  else { armTurn(); saveGame(); maybeBotMove(); }   // persist so a refresh can resume this match
   return res;
 }
 
@@ -3709,6 +4215,7 @@ function startGame(opts){
   };
   if(G.demo && opts.fen) G.chess.load(opts.fen);
   if(G.demo) G.rated = false;
+  G.tc = G.demo ? null : tcOk(opts.tc);           // Timed League: minutes on the game clock, or none
   G.orient = G.mode==='local' ? 'w' : G.playerColor;
   G.bottomColor = G.orient;
   setLoadouts();
@@ -3716,6 +4223,7 @@ function startGame(opts){
   clearStains();
   FX.parts.length = 0;
   $('#sky').style.opacity = 0;
+  $$('.reaper').forEach(e => e.remove());      // Death, mid-walk in the game before this one
   $('#killfeed').innerHTML = '';
   $('#kill-count').firstChild.textContent = '0';
   $('#banner').classList.remove('on');
@@ -3727,6 +4235,8 @@ function startGame(opts){
        : G.mode==='local' ? 'Pass &amp; Play — unrated bloodbath. White moves first.'
        : `Match started vs <b class="opp-nm">${esc(G.opp.name)}</b> (${esc(G.opp.rating)}). Rated. Good hunting.`, true);
   if(G.mode==='live') feed(`You are <b>${G.playerColor==='w'?'White':'Black'}</b> — a real opponent is on the other side.`, true);
+  if(G.tc) feed(`⏳ Timed League: ${G.tc} minutes, ${tcTurnLabel(G.tc)} a move. Miss a move and Death takes a piece.`, true);
+  newGameClock();
   saveGame();
   startRelay();
   openBotTicket();
@@ -3745,6 +4255,7 @@ function saveGame(){
       fen:G.chess.fen(), kills:G.kills, weaponUsed:!!G.weaponUsed,
       morgueB:$('#bar-bottom .morgue').innerHTML, morgueT:$('#bar-top .morgue').innerHTML,
       feed:$('#killfeed').innerHTML, lastFrom:G.lastFrom, lastTo:G.lastTo,
+      tc:G.tc || null, t0:G.t0 || null, ends:G.ends || null, turnFrom:G.turnFrom || null,
     }));
   }catch(e){}
 }
@@ -3770,6 +4281,7 @@ function restoreGame(s){
   clearStains();
   FX.parts.length = 0;
   $('#sky').style.opacity = 0;
+  $$('.reaper').forEach(e => e.remove());      // Death, mid-walk in the game before this one
   $('#banner').classList.remove('on');
   // restore the visible tallies from the saved match
   $('#killfeed').innerHTML = s.feed || '';
@@ -3786,6 +4298,23 @@ function restoreGame(s){
      saved, so anything the opponent played while we were reloading lands
      as soon as we reconnect. A quick reload costs nothing — they can only
      claim the game after two full minutes of silence. */
+  /* A live match's clock ran on while we were away: the server says by how
+     much, and a deadline that passed falls due at once. A bot or couch game
+     waited for us (see shiftClock), so the time the page was closed is
+     handed back. */
+  G.tc = tcOk(s.tc);
+  if(G.tc){
+    let away = 0;
+    if(G.mode !== 'live'){
+      let seen = 0;
+      try{ seen = +localStorage.getItem('gorechess_seen') || 0; }catch(e){}
+      away = seen ? Math.max(0, Date.now() - seen) : 0;
+    }
+    const t0 = +s.t0 || clockNow();
+    G.t0 = t0 + away; G.ends = (+s.ends || t0 + G.tc*60000) + away;
+    armTurn(s.turnFrom ? +s.turnFrom + away : undefined);
+  }
+  runClock();
   startRelay();
   maybeBotMove();        // if it was the opponent's move when you left, they play now
   return true;
@@ -3886,6 +4415,14 @@ function fenAfterStrike(victims, striker){
   return parts.join(' ');
 }
 
+/* would the striker's own king stand in check once the dust settles? */
+function strikeExposesKing(newFen, striker){
+  const f = newFen.split(' ');
+  f[1] = striker; f[3] = '-';
+  const probe = new Chess();
+  return probe.load(f.join(' ')) && probe.in_check();
+}
+
 /* ---- targeting: the weapon button arms, the board picks ---- */
 function armWeapon(product){
   if(ARMING && ARMING.product === product) return disarm();
@@ -3942,6 +4479,10 @@ function disarm(){
     if(!canFire(product)) return;
     const striker = G.mode === 'local' ? G.chess.turn() : G.playerColor;
     const victims = strikeVictims(product, target, striker);
+    if(strikeExposesKing(fenAfterStrike(victims, striker), striker)){     // see fireWeapon
+      toast('Too close. That blast would leave your own king exposed.');
+      return;
+    }
     const foes = victims.filter(v => v.color !== striker), own = victims.filter(v => v.color === striker);
     const list = a => a.map(v => NAME[v.type]).join(', ');
     const pr = PRODUCTS[product];
@@ -3970,6 +4511,15 @@ async function fireWeapon(product, target, opt = {}){
   const newFen = fenAfterStrike(victims, striker);
   const pr = PRODUCTS[product];
   const san = (product === 'hellfire' ? 'Hellfire ' : 'Mortar ') + target;   // no 'x': the server counts those as kills
+
+  /* A mortar does not spare its own side. A blast that strips the cover from
+     our own king would pass the turn with that king in check: the other side
+     could simply take it, and chess.js has no position for what comes next.
+     Refuse it before anything is spent. */
+  if(!remote && strikeExposesKing(newFen, striker)){
+    toast('Too close. That blast would leave your own king exposed.');
+    return false;
+  }
 
   disarm();
   G.busy = true;
@@ -4020,7 +4570,7 @@ async function fireWeapon(product, target, opt = {}){
   G.busy = false;
   updateNukeUI();
   if(G.chess.game_over()) endGame();
-  else { saveGame(); maybeBotMove(); }
+  else { armTurn(); saveGame(); maybeBotMove(); }
   return true;
 }
 
@@ -4259,7 +4809,7 @@ const CAUSE_TEXT = {
   resign:'by resignation', checkmate:'by checkmate', stalemate:'by stalemate',
   material:'insufficient material', repetition:'threefold repetition',
   fifty:'50-move rule', nuke:'by tactical nuke ☢',
-  abandoned:'opponent left the arena',
+  abandoned:'opponent left the arena', time:'time ran out',
 };
 
 async function endGame(resigned=false, nuked=false){
@@ -4268,6 +4818,7 @@ async function endGame(resigned=false, nuked=false){
   gameToken++;
   disarm();
   stopRelay();
+  stopClock(); paintClocks();
   clearSavedGame();          // finished games shouldn't resume on refresh
   setTurnLamps();
   updateNukeUI();            // no launching a warhead into a finished match
@@ -4285,12 +4836,15 @@ async function endGame(resigned=false, nuked=false){
   }
   else if(nuked){ winner = G.nukeWinner; causeCode = 'nuke'; }
   else if(resigned){ winner = G.mode==='local' ? (ch.turn()==='w'?'b':'w') : (G.playerColor==='w'?'b':'w'); causeCode = 'resign'; }
+  else if(G.timeUp){ const p = G.timeUp; winner = p.w > p.b ? 'w' : p.b > p.w ? 'b' : null; causeCode = 'time'; }
   else if(ch.in_checkmate()){ winner = ch.turn()==='w' ? 'b' : 'w'; causeCode = 'checkmate'; }
   else if(ch.in_stalemate()) causeCode = 'stalemate';
   else if(ch.insufficient_material()) causeCode = 'material';
   else if(ch.in_threefold_repetition()) causeCode = 'repetition';
   else causeCode = 'fifty';
-  let cause = CAUSE_TEXT[causeCode] || causeCode;
+  const left = piecePoints(ch);          // counted before the finale takes the king
+  const causeLine = c => c === 'time' ? `time ran out · pieces left: White ${left.w}, Black ${left.b}` : (CAUSE_TEXT[c] || c);
+  let cause = causeLine(causeCode);
   if(IOS_APP && nuked) cause = 'opponent ended the match';   // see concludeFromServer
 
   // dramatic finale: losing king dies on the board (a nuke already did that job)
@@ -4303,7 +4857,7 @@ async function endGame(resigned=false, nuked=false){
     haptic('mate');
     banner(causeCode==='resign'    ? 'SURRENDER'
          : causeCode==='abandoned' ? 'WALKOVER'
-         : causeCode==='checkmate' ? 'CHECKMATE' : 'GAME OVER');
+         : causeCode==='checkmate' ? 'CHECKMATE' : causeCode==='time' ? 'TIME' : 'GAME OVER');
     FX.shake = 10;
     if(kEl){
       const c = ctr(loserKingSq);
@@ -4353,7 +4907,7 @@ async function endGame(resigned=false, nuked=false){
         res = await Backend.finishMatch(G.matchId, winner || 'd', causeCode);
         if(res && res.result){
           winner = res.result === 'd' ? null : res.result;
-          cause  = CAUSE_TEXT[res.cause] || res.cause || cause;
+          cause  = (res.cause && causeLine(res.cause)) || cause;
           score  = scoreOf(winner);
         }
       } else {
@@ -4396,7 +4950,7 @@ async function endGame(resigned=false, nuked=false){
   $('#go-cause').textContent = cause + ((nuked || G.weaponUsed) ? ' · half points (weapons used)' : '');
   $('#go-kills').textContent = `☠ ${G.kills} pieces executed this game`;
   openOv('#ov-go');
-  G.lastOpts = {mode:G.mode, playerColor:G.playerColor, opp:G.opp};
+  G.lastOpts = {mode:G.mode, playerColor:G.playerColor, opp:G.opp, tc:G.tc || null};
   if(G.demo) Object.assign(G.lastOpts, {demo:G.demo, fen:DEMO_FEN});
 }
 
@@ -4521,6 +5075,11 @@ function refreshStore(){
     const pr = $(`[data-price="${k}"]`);
     if(pr) pr.innerHTML = offer.pct ? `<s>${list}</s>${label}` : list;
     if(offer.pct) saleOn = true;
+    const bn = $(`[data-bonus="${k}"]`);
+    if(bn){
+      const n = HALL_ON ? weaponHeads(k, offer.price) : 0;      // free heads follow the price paid
+      bn.innerHTML = n ? `${KH} +${n} King's Heads free with this purchase` : '';
+    }
     const b = $(`[data-buy="${k}"]`);
     if(b && !b.dataset.busy){
       b.disabled = !onSale;
@@ -4531,6 +5090,25 @@ function refreshStore(){
   banner.classList.toggle('on', saleOn);
   banner.innerHTML = saleOn ? `🎉 ${h.name}: ${h.pct}% off today<small>Today only — list prices are back tomorrow.</small>` : '';
   $('#store-owned').textContent = '';
+  refreshPacks();
+}
+/* King's Heads packs: a row shows only when this build can sell that pack. */
+const packOnSale = p => HALL_ON && !IOS_APP && (STORE_PLAY ? PLAY_ITEMS.has(p.key) : !!p.link);
+function refreshPacks(){
+  let any = false;
+  for(const p of Object.values(HEAD_PACKS)){
+    const row = $(`.prod[data-product="${p.key}"]`);
+    if(!row) continue;
+    const on = packOnSale(p);
+    row.hidden = !on;
+    if(on) any = true;
+    const label = PLAY_PRICES[p.key] || '$' + p.price;
+    row.querySelector('.prod-pr').textContent = label;
+    const b = row.querySelector('.prod-buy');
+    if(!b.dataset.busy){ b.disabled = !on; b.textContent = `BUY — ${label}`; }
+  }
+  $('#store-heads').hidden = !any;
+  $('#hall-buy').hidden = !any;
 }
 /* ---------------- leaderboard ---------------- */
 let LB_SEQ = 0;   // a load that finishes after a newer one started is dropped
@@ -4783,7 +5361,7 @@ function openBotTicket(){
   (async ()=>{
     for(let i = 0; i < 4 && G === g && !g.over && !g.botGame; i++){
       try{
-        const id = await Backend.botStart(g.opp.level|0, g.playerColor);
+        const id = await Backend.botStart(g.opp.level|0, g.playerColor, g.tc || null);
         if(!id){ TICKETS_OFF = true; return; }
         if(G === g && !g.over){ g.botGame = id; saveGame(); }
         return;
@@ -4863,6 +5441,7 @@ function renderHeads(){
   const hh = $('#home-heads');
   $('#btn-hall').hidden = !HALL_ON;
   hh.hidden = !HALL_ON;
+  refreshPacks();
   if(!HALL_ON) return;
   const n = P.heads|0;
   hh.innerHTML = ` · ${KH} ${n}`;
@@ -5241,7 +5820,7 @@ $('#scr-friends').addEventListener('click', socialClick);
 $('#ov-profile').addEventListener('click', socialClick);
 
 /* menu wiring */
-$('#btn-bot').onclick = ()=>{ sfx.ui(); openOv('#ov-bot'); };
+$('#btn-bot').onclick = ()=>{ sfx.ui(); pendingTc = null; $('#bot-sub').textContent = 'Bot games are rated.'; openOv('#ov-bot'); };
 $('#btn-stats').onclick = ()=>{ sfx.ui(); refreshStats(); showScreen('#scr-stats'); };
 $('#btn-stats-back').onclick = ()=>{ sfx.ui(); showScreen('#scr-home'); };
 $('#btn-board').onclick = ()=>{ sfx.ui(); showScreen('#scr-board'); setBoardTab(LB_TAB); };
@@ -5686,7 +6265,8 @@ $('#acct-go').onclick = async function(){
 
 async function buyProduct(product, btn){
   if(btn.disabled || btn.dataset.busy) return;
-  const pr = PRODUCTS[product];
+  const pack = HEAD_PACKS[product], pr = pack || PRODUCTS[product];
+  const item = pack ? "pack of King's Heads" : pr.name;
   btn.disabled = true; btn.dataset.busy = '1';   // a second tap during the checks below must not start a second purchase
   sfx.ui();
 
@@ -5700,7 +6280,7 @@ async function buyProduct(product, btn){
     btn.disabled = false; delete btn.dataset.busy;
     closeOv('#ov-store');
     openAccount('link');
-    toast(`Secure your account first — then the ${pr.name} is yours for good.`);
+    toast(`Secure your account first — then the ${item} is yours for good.`);
     return;
   }
 
@@ -5730,14 +6310,14 @@ async function buyProduct(product, btn){
        failed payment. Telling a paying customer their card was declined is
        both false and the fastest way to earn a chargeback. */
     if(res.reason === 'unavailable'){
-      storeNotice(`The ${pr.name} is not on sale on the web yet. It is available in the Android app.`);
+      storeNotice(`The ${item} is not on sale on the web yet. It is available in the Android app.`);
       toast('Not on sale on the web yet.');
       return;
     } else if(res.reason === 'popup blocked'){
       toast('Your browser blocked the checkout window. Allow pop-ups and try again.');
     } else if(res.reason === 'timeout'){
       storeNotice(
-        `If you completed the payment, it went through — the ${pr.name} just has not landed yet. ` +
+        `If you completed the payment, it went through — the ${item} just has not landed yet. ` +
         'It usually appears within a minute; reopen this page to check. If it still is not here, ' +
         'email spindola.software@gmail.com with your receipt and we will sort it out.');
       toast('Payment not confirmed yet — see the note above.');
@@ -5748,12 +6328,12 @@ async function buyProduct(product, btn){
          return before refreshStore(), which would wipe the note. */
       storeNotice(
         'Google Play is still processing your payment. Once it clears, reopen the Black Market and ' +
-        `the ${pr.name} is delivered. If the payment never clears, Google cancels it and nothing is charged.`);
+        `the ${item} is delivered. If the payment never clears, Google cancels it and nothing is charged.`);
       toast('Payment still processing — see the note above.');
       return;
     } else if(res.reason === 'play_rejected'){
       storeNotice(
-        `Google Play did not confirm this purchase, so no ${pr.name} was delivered. ` +
+        `Google Play did not confirm this purchase, so no ${item} was delivered. ` +
         'If you were charged, Google refunds it automatically.');
       toast('Google Play did not confirm the purchase — see the note above.');
       return;
@@ -5780,14 +6360,43 @@ async function buyProduct(product, btn){
     refreshHome(); updateNukeUI(); return;
   }
 
-  if(product === 'nuke'){ P.nukes = res.charges; P.nukeUnlocked = res.unlocked !== false; }
+  const h0 = P.heads|0;
+  if(pack){ if(typeof res.heads === 'number') P.heads = res.heads; }
+  else if(product === 'nuke'){ P.nukes = res.charges; P.nukeUnlocked = res.unlocked !== false; }
   else setArm(product, {charges: res.charges, unlocked: res.unlocked !== false});
   sfx.promote();
-  toast(product === 'nuke' ? '☢️ Armed. Unlimited bot nukes, plus one charge for a live opponent.'
-                           : `${pr.icon} Armed. Five bot uses, plus one charge for a live opponent.`);
+  /* The server's word on the heads (a weapon pays free ones) and, for the
+     biggest pack, on the nuke that came with it. */
+  await refreshLocker();
+  if(pack && pack.nuke){
+    try{
+      const e = await Backend.entitlements();
+      Object.assign(P, {nukes:e.nukes, nukesUsed:e.nukesUsed, nukeUnlocked:e.unlocked, arsenal:e.arsenal});
+    }catch(e){ console.warn('balance re-read failed', e); }
+  }
+  const got = Math.max(0, (P.heads|0) - h0);
+  const free = got ? ` Plus ${got} free King's Heads.` : '';
+  toast(pack ? `👑 ${pack.total} King's Heads added${pack.nuke ? ', and one Tactical Nuke' : ''}. You hold ${P.heads|0}.`
+      : product === 'nuke' ? '☢️ Armed. Unlimited bot nukes, plus one charge for a live opponent.' + free
+      : `${pr.icon} Armed. Five bot uses, plus one charge for a live opponent.` + free);
+  saveProfile();
   refreshStore(); refreshHome(); updateNukeUI();
 }
+$('#store-packs').innerHTML = Object.values(HEAD_PACKS).map(p => `
+  <div class="prod" data-product="${p.key}" hidden>
+    <div class="prod-ic">${KH}</div>
+    <div class="prod-body">
+      <div class="prod-nm">${p.heads} King's Heads <span class="prod-pr">$${p.price}</span></div>
+      <div class="prod-d">${p.nuke ? '<b>+ a free Tactical Nuke.</b> Unlimited against bots, one charge against a real opponent.'
+                         : p.bonus ? `<b>+ ${p.bonus} free.</b> ${p.total} heads in all.` : 'Fifty cents a head.'}</div>
+    </div>
+    <button class="go prod-buy" data-buy="${p.key}">BUY — $${p.price}</button>
+  </div>`).join('');
 $$('.prod-buy').forEach(b => b.onclick = ()=> buyProduct(b.dataset.buy, b));
+$('#btn-hall-heads').onclick = ()=>{
+  $('#btn-store').onclick();
+  setTimeout(()=>{ const el = $('#store-heads'); if(el.scrollIntoView) el.scrollIntoView({block:'start'}); }, 80);
+};
 
 /* a persistent line in the store modal, for things a toast is too brief for */
 function storeNotice(msg){
@@ -5817,7 +6426,7 @@ async function playStoreLabels(svc){
     const items = await svc.getDetails(ALL_SKUS);   // the three items and their holiday tiers
     for(const item of items || []){
       const pr = item && item.price;
-      if(!item || !PRODUCTS[baseProduct(item.itemId)]) continue;
+      if(!item || !(PRODUCTS[baseProduct(item.itemId)] || HEAD_PACKS[item.itemId])) continue;
       PLAY_ITEMS.add(item.itemId);
       if(!pr || !pr.currency || !isFinite(Number(pr.value))) continue;
       PLAY_PRICES[item.itemId] = new Intl.NumberFormat(undefined, {style:'currency', currency: pr.currency}).format(Number(pr.value));
@@ -5834,7 +6443,7 @@ function recoverPlayPurchases(svc){
     const list = await svc.listPurchases();
     const landed = []; let credited = false;
     for(const p of list || []){
-      if(!p || !PRODUCTS[baseProduct(p.itemId)] || !p.purchaseToken || PLAY_INFLIGHT.has(p.purchaseToken)) continue;
+      if(!p || !(PRODUCTS[baseProduct(p.itemId)] || HEAD_PACKS[p.itemId]) || !p.purchaseToken || PLAY_INFLIGHT.has(p.purchaseToken)) continue;
       PLAY_INFLIGHT.add(p.purchaseToken);
       try{
         const v = await Backend.playVerify(p.purchaseToken, p.itemId);
@@ -5844,18 +6453,21 @@ function recoverPlayPurchases(svc){
         }
         await playConsume(svc, p.purchaseToken);
         if(v.body.credited) credited = true;
-        if(typeof v.body.charges === 'number') landed.push(v.body);
+        if(typeof v.body.charges === 'number' || typeof v.body.heads === 'number') landed.push(v.body);
       }finally{
         PLAY_INFLIGHT.delete(p.purchaseToken);
       }
     }
+    let heads = false;
     for(const b of landed){
-      if(b.product === 'nuke'){ P.nukes = b.charges; P.nukeUnlocked = !!b.unlocked; }
+      if(typeof b.heads === 'number') heads = true;       // a pack, or a weapon's free heads
+      if(b.product === 'nuke' || b.product === 'heads200'){ if(typeof b.charges === 'number'){ P.nukes = b.charges; P.nukeUnlocked = !!b.unlocked; } }
       else if(PRODUCTS[b.product]) setArm(b.product, {charges:b.charges, unlocked:!!b.unlocked});
     }
     if(landed.length){
+      if(heads) await refreshLocker();
       refreshStore(); refreshHome(); updateNukeUI();
-      if(credited) toast('Your Google Play purchase landed. You are armed.');
+      if(credited) toast('Your Google Play purchase landed.');
     }
     return landed.length ? landed[landed.length - 1] : null;
   })().catch(e=>{ console.warn('play recovery failed', e); return null; })
@@ -5915,13 +6527,41 @@ document.addEventListener('keydown', e=>{
   const top = open[open.length - 1];      // topmost only, so nested modals unwind one at a time
   if(top){ sfx.ui(); top.classList.remove('on'); }
 });
+/* ---- Timed League: pick a clock, pick a fight ---- */
+let pendingTc = null;                          // the clock the bot overlay will start its game with
+(()=>{
+  let saved = null;
+  try{ saved = tcOk(+localStorage.getItem('gorechess_tc')); }catch(e){}
+  if(saved) $$('#tc-opts .opt').forEach(b => b.classList.toggle('sel', +b.dataset.tc === saved));
+  for(const row of ['#tc-opts', '#tc-vs'])
+    $$(row + ' .opt').forEach(b => b.onclick = ()=>{
+      sfx.ui(); $$(row + ' .opt').forEach(x => x.classList.remove('sel')); b.classList.add('sel');
+    });
+})();
+$('#btn-timed').onclick = ()=>{ sfx.ui(); openOv('#ov-timed'); };
+$('#tc-go').onclick = ()=>{
+  sfx.ui();
+  const tc = tcOk(+$('#tc-opts .sel').dataset.tc) || 30;
+  const vs = $('#tc-vs .sel').dataset.vs;
+  try{ localStorage.setItem('gorechess_tc', String(tc)); }catch(e){}
+  closeOv('#ov-timed');
+  if(vs === 'local') return startGame({mode:'local', tc});
+  if(vs === 'bot'){
+    pendingTc = tc;
+    $('#bot-sub').textContent = `Timed League: ${tcLabel(tc)}. Rated.`;
+    return openOv('#ov-bot');
+  }
+  if(IOS_APP && !termsAccepted()) return void agreeToTerms().then(ok=>{ if(ok) runMatchmaking(tc); });
+  runMatchmaking(tc);
+};
+
 $('#bot-go').onclick = ()=>{
   sfx.ui();
   closeOv('#ov-bot');
   const lvl = +$('#bot-levels .sel').dataset.lvl;
   let col = $('#bot-colors .sel').dataset.col;
   if(col==='r') col = Math.random()<.5?'w':'b';
-  startGame({mode:'bot', playerColor:col, opp:{...BOTS[lvl]}});
+  startGame({mode:'bot', playerColor:col, opp:{...BOTS[lvl]}, tc:pendingTc});
 };
 
 /* =====================================================================
@@ -5942,7 +6582,7 @@ const MM_SEARCH_SECS = 15;
    testable before the backend lands.
 --------------------------------------------------------------------- */
 let mmPair = null;
-const findLiveOpponent = signal => Backend.findOpponent(signal);
+const findLiveOpponent = (signal, tc) => Backend.findOpponent(signal, tc);
 
 function setMmClock(left){
   left = Math.max(0, left);
@@ -5969,7 +6609,7 @@ const botNearest = r => ({...BOTS.reduce((a,b)=> Math.abs(b.rating-r) < Math.abs
 
 let mmAbort = null;
 
-async function presentMatch(signal, opp, mode, headline, note){
+async function presentMatch(signal, opp, mode, headline, note, tc){
   $('#mm-status').textContent = headline;
   $('#mm-sub').style.display = 'none';
   $('#mm-clock').style.display = 'none';
@@ -5989,11 +6629,12 @@ async function presentMatch(signal, opp, mode, headline, note){
   /* In a live match the colours aren't ours to choose — the server assigned
      them when it created the match, and the other player is already sitting
      on the opposite side of the board. */
-  startGame({mode, opp, matchId: opp.matchId || null,
+  startGame({mode, opp, matchId: opp.matchId || null, tc,
              playerColor: opp.color || (Math.random()<.5 ? 'w' : 'b')});
 }
 
-async function runMatchmaking(){
+async function runMatchmaking(tc){
+  tc = tcOk(tc);                               // Timed League: the clock both sides agreed to, or none
   if(mmAbort) mmAbort.abort();
   const ac = mmAbort = new AbortController();
   const signal = ac.signal;
@@ -6004,7 +6645,7 @@ async function runMatchmaking(){
   $('#mm-sub').style.display = '';
   $('#mm-cancel').style.display = '';
   $('#mm-note').textContent = '';
-  $('#mm-sub').textContent = 'Looking for a live opponent near your rating.';
+  $('#mm-sub').textContent = 'Looking for a live opponent near your rating.' + (tc ? ` Timed League: ${tcLabel(tc)}.` : '');
 
   const lines = ['Scanning the arena…','Listening for footsteps…','Sharpening blades…','Loading rockets…'];
   let i = 0;
@@ -6020,13 +6661,14 @@ async function runMatchmaking(){
   signal.addEventListener('abort', ()=> searchAC.abort(), {once:true});
 
   const opp = await Promise.race([
-    findLiveOpponent(searchAC.signal),
+    findLiveOpponent(searchAC.signal, tc),
     countdown(MM_SEARCH_SECS, signal, setMmClock),
   ]);
   clearInterval(cyc);
   if(signal.aborted) return;                   // player cancelled the search
 
-  if(opp) return presentMatch(signal, opp, 'live', 'OPPONENT FOUND', 'Rated match. Good hunting.');
+  if(opp) return presentMatch(signal, opp, 'live', 'OPPONENT FOUND',
+    tc ? `Rated match, ${tcLabel(tc)}. Good hunting.` : 'Rated match. Good hunting.', tc);
 
   /* Stop searching before anything else. Left running, the poll keeps
      re-queueing this player as an ACTIVE searcher every 1.8s, so the server
@@ -6038,7 +6680,7 @@ async function runMatchmaking(){
   /* empty arena — say so plainly and send in the machine */
   const bot = botNearest(P.rating);
   await presentMatch(signal, bot, 'bot', 'ARENA EMPTY',
-    `No live players right now — you're fighting ${bot.name}, a bot. Still rated.`);
+    `No live players right now — you're fighting ${bot.name}, a bot. Still rated.` + (tc ? ' The clock still runs.' : ''), tc);
 
   /* ...and keep listening. Without this, the next person to search cannot see
      this player at all, and two people who each wanted a live match sit in
@@ -6094,7 +6736,8 @@ function showInvite(foe){
   st.textContent = '';
   const b = document.createElement('b');
   b.textContent = (foe.av || '\u{1F9DF}') + ' ' + foe.name;
-  st.append(b, ' (' + foe.rating + ') is searching. Take the fight, or stay where you are.');
+  st.append(b, ' (' + foe.rating + ') is searching' + (foe.tc ? ' for a timed match: ' + tcLabel(foe.tc) : '') +
+    '. Take the fight, or stay where you are.');
   sfx.promote();
   openOv('#ov-invite');
 }
@@ -6112,8 +6755,9 @@ $('#inv-yes').onclick = async function(){
   sfx.ui();
   const label = this.textContent;
   this.disabled = true; this.textContent = 'JOINING\u2026';
+  const tc = (arenaWatch && arenaWatch.pending && arenaWatch.pending.tc) || null;   // their clock comes with them
   let m = null;
-  try{ m = await Backend.acceptInvite(); }
+  try{ m = await Backend.acceptInvite(tc); }
   catch(e){ console.error('accept invite failed', e); }
   this.disabled = false; this.textContent = label;
   closeOv('#ov-invite');
@@ -6128,7 +6772,7 @@ $('#inv-yes').onclick = async function(){
      rating and no body count changes hands. */
   clearSavedGame();
   startGame({mode:'live', opp:{name:m.name, av:m.av, rating:m.rating, id:m.id},
-             matchId:m.matchId, playerColor:m.color});
+             matchId:m.matchId, playerColor:m.color, tc});
   toast('Live match \u2014 good hunting.');
 };
 
@@ -6223,14 +6867,17 @@ async function relayTick(){
     const st = await Backend.matchState(matchId, relay.applied);
     if(!st || !relay || relay.matchId !== matchId || !G || G.over) return;
 
-    for(const m of st.moves){
+    for(let i = 0; i < st.moves.length; i++){
+      const m = st.moves[i];
       if(m.ply < relay.applied) continue;
-      if(m.by === P.id){ relay.applied = m.ply + 1; continue; }   // our own, echoed back
-      await applyRemoteMove(m);
+      /* our own, echoed back; a penalty carries the slow side's name whoever reported it */
+      if(m.by === P.id && !/^DT:/.test(m.uci)){ relay.applied = m.ply + 1; continue; }
+      await applyRemoteMove(m, i < st.moves.length - 1);
       relay.applied = m.ply + 1;
       if(!G || G.over) return;
     }
 
+    syncClock(st);
     if(st.status !== 'active') return concludeFromServer(st);
     updateClaimButton(st);
   }catch(e){
@@ -6240,7 +6887,7 @@ async function relayTick(){
   }
 }
 
-async function applyRemoteMove(m){
+async function applyRemoteMove(m, more){
   /* A strike (007) arrives in the move stream as 'HF:<quadrant>' or
      'MS:<square>'; it is replayed as theatre, not as a chess move. */
   const strike = /^(HF|MS):([a-h][1-8])$/.exec(m.uci);
@@ -6248,6 +6895,16 @@ async function applyRemoteMove(m){
     for(let i = 0; G.busy && i < 80; i++) await wait(100);   // let our own animation finish
     if(!G || G.over) return;
     await fireWeapon(strike[1] === 'HF' ? 'hellfire' : 'mortar', strike[2], {remote:true});
+    return;
+  }
+  /* A missed deadline (013) arrives the same way: 'DT:<square>', or 'DT:-'
+     when Death found nothing he may take. Whoever is to move pays it. */
+  const dt = /^DT:([a-h][1-8]|-)$/.exec(m.uci);
+  if(dt){
+    for(let i = 0; G.busy && i < 130; i++) await wait(100);  // our own report of it may be mid-walk
+    if(!G || G.over) return;
+    /* `more`: others are already queued behind it, so this one is old news */
+    await applyDeath(G.chess.turn(), dt[1] === '-' ? null : dt[1], m.ply, null, !!more);
     return;
   }
   const from = m.uci.slice(0,2), to = m.uci.slice(2,4);
@@ -6285,16 +6942,24 @@ async function concludeFromServer(st){
 function updateClaimButton(st){
   const b = $('#btn-claim');
   if(!b) return;
-  const idleMs = st ? Date.now() - new Date(st.updatedAt).getTime() : 0;
+  /* A timed match gives them two of their own turns and a little more (013);
+     Death's visits in between do not count as an answer. */
+  const timed = !!(G && G.tc);
+  const idleMs = st ? (timed ? clockNow() : Date.now()) - new Date(st.updatedAt).getTime() : 0;
+  const limit = timed ? Math.max(120, 2*turnSecs(G.tc) + 20) : 120;
   b.classList.toggle('on', !!(st && st.status === 'active' && G && !G.over &&
-    G.mode === 'live' && idleMs > 120000 && G.chess.turn() !== G.playerColor));
+    G.mode === 'live' && idleMs > limit*1000 && G.chess.turn() !== G.playerColor));
+  const sm = b.querySelector('small');
+  if(sm) sm.textContent = timed ? 'They have stopped answering. Take the point.'
+                                : "They haven't moved in over two minutes. Take the point.";
 }
 
 $('#btn-claim').onclick = async ()=>{
   sfx.ui();
   if(!G || G.over || !G.matchId) return;
   if(!await confirmDialog('Claim the win?',
-      'Your opponent hasn\'t moved in over two minutes. Claiming ends the match in your favour and counts as a rated win.',
+      (G.tc ? 'Your opponent has stopped answering.' : 'Your opponent hasn\'t moved in over two minutes.') +
+      ' Claiming ends the match in your favour and counts as a rated win.',
       'CLAIM')) return;
   try{
     const oc = await Backend.claimWin(G.matchId);
@@ -6467,7 +7132,7 @@ if(typeof Chess === 'undefined'){
     }
     /* Android: deliver any Play purchase that was paid but never confirmed
        (recoverPlayPurchases). Not awaited: start-up does not wait on Play. */
-    if(ONLINE && !IOS_APP) playBillingService().then(svc => svc && recoverPlayPurchases(svc));
+    if(ONLINE && !IOS_APP) playBillingService().then(svc => { if(svc){ playStoreLabels(svc); recoverPlayPurchases(svc); } });
 
     // pick up a match that was interrupted by a refresh / closed tab
     try{
