@@ -278,8 +278,49 @@
   .piece.dragging{z-index:9;}
   .piece.dragging .pcs{transform:scale(1.18); filter:drop-shadow(0 14px 10px rgba(0,0,0,.65)); transition:none;}
 
+  /* ---- King's Heads + the Trophy Hall (backend/010). Army skins are not in
+     this sheet: buildSkins() writes their gradients and rules from SKINS. ---- */
+  .kh{display:inline-block; width:1.05em; height:1.05em; vertical-align:-.17em; color:var(--gold); line-height:0;}
+  .kh .pcs{width:100%; height:100%; transition:none; stroke:#3a2204; stroke-width:1.2;}
+  #home-heads{color:var(--gold); font-weight:bold; white-space:nowrap;}
+  .hall-wrap{max-width:760px; margin:8px auto 40px; padding:0 2px;}
+  .hall-bal{display:flex; align-items:center; justify-content:center; gap:14px; background:linear-gradient(180deg,#2a1c08,#17100a); border:1px solid #8a5a12; border-radius:14px; padding:14px 18px; margin:10px auto 6px; width:fit-content; max-width:100%;}
+  .hall-bal .kh{font-size:44px; flex:none;}
+  .hall-bal .n{font-size:38px; font-weight:900; color:var(--gold); line-height:1; flex:none;}
+  .hall-bal .t{text-align:left; font-size:12.5px; color:var(--dim); line-height:1.4;}
+  .hall-bal .t b{display:block; color:var(--bone); font-size:15px; letter-spacing:2px;}
+  .hall-h{color:var(--bone); letter-spacing:3px; font-size:14px; margin:24px 0 4px; text-align:center;}
+  .hall-sub{font-size:12.5px; color:var(--dim); text-align:center; margin:0 0 10px; line-height:1.45;}
+  .hall-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(215px,1fr)); gap:10px;}
+  .hcard{background:var(--panel); border:1px solid #3a2830; border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:7px; text-align:left;}
+  .hcard.own{border-color:#6b5520;}
+  .hcard.on{border-color:var(--gold); box-shadow:0 0 0 1px var(--gold) inset, 0 0 14px rgba(224,179,76,.18);}
+  .hcard .hc-top{display:flex; align-items:center; gap:10px;}
+  .hcard .hc-ic{font-size:30px; flex:none; width:44px; text-align:center; filter:drop-shadow(0 0 8px rgba(240,180,60,.3));}
+  .hcard .hc-pv{display:flex; flex:none; border-radius:8px; overflow:hidden; border:1px solid #1a0f0b;}
+  .hcard .hc-pv .pv{width:40px; height:40px; display:flex; align-items:center; justify-content:center; background:var(--sq-d);}
+  .hcard .hc-pv .pv + .pv{background:var(--sq-l);}
+  .hcard .hc-nm{font-weight:bold; color:var(--bone); font-size:15px; line-height:1.2;}
+  .hcard .hc-pr{color:var(--gold); font-weight:900; font-size:13px; white-space:nowrap;}
+  .hcard .hc-d{font-size:12.5px; color:var(--dim); line-height:1.4; flex:1;}
+  .hcard .hc-btns{display:flex; gap:6px;}
+  .hbtn{flex:1; font:inherit; font-weight:bold; font-size:13px; padding:9px 8px; border-radius:8px; cursor:pointer; border:1px solid #8a5a12; background:linear-gradient(180deg,#6b430a,#31200a); color:#ffe9b0;}
+  .hbtn.alt{flex:none; border-color:#4a2f3a; background:#2a1d22; color:var(--bone);}
+  .hbtn.eq{border-color:#3d6b3f; background:#1c2f1d; color:#bfe6c0;}
+  .hbtn:disabled{opacity:.5; cursor:default;}
+  .load-row{display:flex; align-items:center; gap:10px; background:var(--panel); border:1px solid #3a2830; border-radius:10px; padding:7px 12px; margin:6px auto; max-width:520px;}
+  .load-row .pv{width:36px; height:36px; flex:none; display:flex; align-items:center; justify-content:center; background:var(--sq-d); border-radius:6px;}
+  .load-row .nm{flex:none; width:62px; font-weight:bold; color:var(--bone); text-align:left;}
+  .load-row select{flex:1; min-width:0; font:inherit; font-size:14px; padding:8px; border-radius:8px; background:#1a1216; color:var(--bone); border:1px solid #4a2f3a;}
+  #go-head{display:none; margin:0 0 10px; font-size:15px; color:#ffe9b0;}
+  #go-head.on{display:block;}
+  #go-head .kh{font-size:19px;}
+  .demo-bar{display:none; text-align:center; font-size:13px; color:#ffe9b0; background:#2a1c08; border:1px solid #8a5a12; border-radius:8px; padding:6px 10px; margin:6px auto 0; max-width:512px;}
+  .demo-bar.on{display:block;}
+
   #fx{position:absolute; inset:0; z-index:6; pointer-events:none;}
   #redflash{position:absolute; inset:0; z-index:7; pointer-events:none; background:radial-gradient(circle, transparent 30%, rgba(164,15,24,.55)); opacity:0; transition:opacity .12s;}
+  #sky{position:absolute; inset:0; z-index:7; pointer-events:none; background:#05060c; opacity:0;}   /* Wrath of God: the light goes */
   #banner{position:absolute; inset:0; z-index:8; display:none; align-items:center; justify-content:center; pointer-events:none;}
   #banner.on{display:flex;}
   #banner .btxt{font-size:58px; font-weight:900; letter-spacing:6px; color:var(--blood2);
@@ -605,7 +646,7 @@
     <div>
       <div class="me-name"><span id="home-av">🧟</span><span id="home-name">—</span><button class="name-edit" id="btn-edit-name" title="Change your name">✏️</button></div>
       <div class="r" id="home-rating">800</div>
-      <div class="sub"><span class="lg-name" id="home-league">Wood League</span> · <span id="home-record">0W 0L 0D</span> · <span id="home-kills" style="color:var(--blood2)">0 kills</span></div>
+      <div class="sub"><span class="lg-name" id="home-league">Wood League</span> · <span id="home-record">0W 0L 0D</span> · <span id="home-kills" style="color:var(--blood2)">0 kills</span><span id="home-heads" hidden></span></div>
     </div>
   </div>
 
@@ -625,6 +666,7 @@
     <button class="mbtn primary" id="btn-bot"><span class="ic">🤖</span><span><b>Play vs Bot</b><span class="d">Fight the machine. Rated. Three difficulties.</span></span></button>
     <button class="mbtn" id="btn-live"><span class="ic">⚔️</span><span><b>Live 1v1</b><span class="d">15s search for a live opponent near your rating. No one about? You get a bot. Rated either way.</span></span></button>
     <button class="mbtn" id="btn-local"><span class="ic">🪑</span><span><b>Pass &amp; Play</b><span class="d">Two players, one screen. Unrated carnage.</span></span></button>
+    <button class="mbtn" id="btn-hall" hidden><span class="ic">👑</span><span><b>Trophy Hall</b><span class="d" id="hall-teaser">Win a rated game and keep the king's head. Spend heads on army skins, finishing moves and weapons.</span></span></button>
     <button class="mbtn" id="btn-stats"><span class="ic">🏆</span><span><b>Career &amp; Leagues</b><span class="d">Your rating, league ladder, and body count.</span></span></button>
     <button class="mbtn" id="btn-board"><span class="ic">🏅</span><span><b>Leaderboard</b><span class="d" id="board-teaser">The deadliest players on GoreChess, ranked by rating.</span></span></button>
     <button class="mbtn" id="btn-friends"><span class="ic">👥</span><span><b>Friends</b><span class="d">Add allies, answer requests, challenge them.</span></span><span class="mbtn-badge" id="friends-badge"></span></button>
@@ -674,6 +716,7 @@
               <div id="pieces"></div>
               <canvas id="fx" width="512" height="512"></canvas>
               <div id="redflash"></div>
+              <div id="sky"></div>
               <div id="banner"><div class="btxt"></div></div>
               <div id="nukeflash"></div>
             </div>
@@ -681,6 +724,7 @@
         </div>
       </div>
       <div class="pl-bar" id="bar-bottom"><span class="av"></span><span class="nm"></span><span class="rt"></span><span class="morgue"></span><span class="turnlamp"></span></div>
+      <div class="demo-bar" id="demo-bar"></div>
       <div id="nuke-bar">
         <button id="btn-claim">🏳️ OPPONENT LEFT — CLAIM WIN<small>They haven't moved in over two minutes. Take the point.</small></button>
         <button id="btn-nuke">☢️ LAUNCH NUKE <span class="cnt" id="nuke-count">×1</span><small>Ends the match in your favour. One use — then it's gone.</small></button>
@@ -726,6 +770,33 @@
     <div class="lb-prize" id="lb-prize"></div>
     <div id="lb-list"></div>
     <div class="lb-note" id="lb-note"></div>
+  </div>
+</div>
+
+<!-- ================= TROPHY HALL (King's Heads) ================= -->
+<div class="scr" id="scr-hall">
+  <div class="center" style="margin-top:10px"><button class="sbtn" id="btn-hall-back">← Menu</button></div>
+  <div class="hall-wrap">
+    <div class="lb-head"><div class="big-r">👑 THE TROPHY HALL</div></div>
+    <div class="hall-bal"><span id="hall-kh"></span><span class="n" id="hall-heads">0</span>
+      <span class="t"><b>KING'S HEADS</b>One for every rated win: you keep the head of the king you beat. A nuked king leaves nothing to keep.</span></div>
+    <div class="lb-note" id="hall-note"></div>
+    <div id="hall-body">
+      <h3 class="hall-h">— ARMY SKINS —</h3>
+      <p class="hall-sub">A new look for all sixteen of your pieces. Your opponent sees it too.</p>
+      <div class="hall-grid" id="hall-skins"></div>
+      <h3 class="hall-h">— FINISHING MOVES —</h3>
+      <p class="hall-sub">A new way to kill. Buy one, then choose which of your pieces uses it. Try any of them first.</p>
+      <div class="hall-grid" id="hall-moves"></div>
+      <h3 class="hall-h">— WHO KILLS HOW —</h3>
+      <p class="hall-sub" id="hall-load-sub"></p>
+      <div id="hall-load"></div>
+      <div id="hall-wpn-wrap">
+        <h3 class="hall-h">— WEAPONS FOR HEADS —</h3>
+        <p class="hall-sub">The Black Market's weapons, paid for in kings: two heads for every dollar. Same weapon either way. Weapon games count for half points.</p>
+        <div class="hall-grid" id="hall-weapons"></div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -803,6 +874,7 @@
     <div id="go-league"></div>
     <div id="go-promo">🏆 LEAGUE PROMOTION!</div>
     <div id="go-war"></div>
+    <div id="go-head"></div>
     <div id="go-kills"></div>
     <div id="go-pitch"></div>
     <div class="go-btns">
@@ -1232,6 +1304,10 @@ const Local = {
   async season(){ return null; },
   async seasonMe(){ return null; },
   async prizes(){ return []; },
+  /* Nor King's Heads: the balance is the server's, so offline there is no
+     Trophy Hall, and no referee to open a ticket for a bot game. */
+  async locker(){ return null; },
+  async botStart(){ return null; },
 
   /* Offline there is no arena to search, so nobody is ever found and every
      search runs the full countdown into a bot — see findLiveOpponent(). */
@@ -1294,6 +1370,70 @@ const PRODUCTS = {
   mortar:   {key:'mortar',   name:'Mortar Strike',    icon:'💣', price:15,  link:()=>MORTAR_PAY_LINK},
 };
 const WEAPONS = ['hellfire', 'mortar'];
+
+/* --- King's Heads and the Trophy Hall (backend/010_kings_heads.sql) ---------
+   A rated win pays one King's Head. Heads buy army skins, finishing moves and
+   the Black Market's weapons (two heads a dollar). The ids and prices here
+   mirror gc_shop_items; the server's price list wins (gc_locker sends it) and
+   a purchase is refused if the two disagree, never charged at another price.
+
+   A skin is two palettes, one for each side of the board, so the armies stay
+   tellable apart when both players wear the same one. Each palette is the six
+   stops of the lathe gradient (see #gcW) and then the outline colour. */
+const SKINS = {
+  skin_frost:  {name:'Frostbite',   price:15, d:'Carved from glacier ice. Cold to the touch, colder to face.',
+                w:['#7fb4d9','#d9f1ff','#ffffff','#bfe3f7','#6aa3cc','#a9d4ee','#0d2a40'],
+                b:['#05101f','#1c4670','#2a629a','#123358','#050d1a','#173a60','#9fd4ff']},
+  skin_toxic:  {name:'Toxic Waste', price:15, d:'Glows in the dark. Do not lick the pieces.',
+                w:['#6f9d1c','#d8ff6a','#f4ffc2','#b9ef3a','#5c8a12','#a4d82c','#16260a'],
+                b:['#06140a','#1d4a22','#2c6b2f','#123016','#040d06','#1a3d1d','#9dff5a'],
+                glow:{w:'rgba(190,255,60,.55)', b:'rgba(120,255,70,.5)'}},
+  skin_chrome: {name:'Chrome',      price:20, d:'Polished steel. Blood wipes right off.',
+                w:['#8d949b','#e9eef2','#ffffff','#c5ccd3','#7b838b','#b4bcc4','#15191d'],
+                b:['#0c0e11','#3a4149','#555e68','#23282e','#090b0d','#2d3339','#c9d3dc']},
+  skin_gold:   {name:'Blood Gold',  price:30, d:'Solid gold against dried blood. Paid for in kings.',
+                w:['#9a6a12','#f6d77a','#fff3c4','#e8b93e','#8a5a0c','#d6a02c','#2a1703'],
+                b:['#1a0406','#5e1016','#7d1a20','#36090d','#120304','#4a0d12','#f0c050']},
+  skin_molten: {name:'Molten',      price:40, d:'Forged in the pit and never allowed to cool.',
+                w:['#c23a05','#ff9a2e','#ffe08a','#ff7a1a','#a82c04','#f0661a','#3a0c00'],
+                b:['#0a0605','#2a1410','#3d1c14','#170b08','#070403','#24110d','#ff6a1a'],
+                glow:{w:'rgba(255,140,30,.7)', b:'rgba(255,90,20,.65)'}},
+  skin_wraith: {name:'Wraith',      price:50, d:'The ghosts of every piece you ever lost, back for more.',
+                w:['#7fd9d2','#dffff9','#ffffff','#b6f2ea','#6cc4bd','#a5e8e0','#0c3a3a'],
+                b:['#12081f','#3b1d6b','#53309a','#241144','#0d0617','#2f1857','#c9a6ff'],
+                glow:{w:'rgba(120,255,240,.7)', b:'rgba(170,110,255,.7)'}, alpha:.84},
+};
+/* Finishing moves. `verb` is what the kill feed says happened. The animation
+   for each lives in XKILLS, next to the six the pieces are born with. */
+const MOVES = {
+  kill_crossbow: {name:'Crossbow',      icon:'🏹', price:15, verb:'SKEWERED',     d:'One bolt, straight through, and out the other side.'},
+  kill_sniper:   {name:'Sniper Rifle',  icon:'🎯', price:20, verb:'SNIPED',       d:'A red dot, a long breath, and a head that is no longer there.'},
+  kill_acid:     {name:'Acid Flask',    icon:'🧪', price:25, verb:'DISSOLVED',    d:'One throw. They melt into a puddle that stays on the board.'},
+  kill_flame:    {name:'Flamethrower',  icon:'🔥', price:30, verb:'TORCHED',      d:'A river of fire. Nothing left but ash and a scorch mark.'},
+  kill_saw:      {name:'Chainsaw',      icon:'🪚', price:40, verb:'SAWED IN HALF', d:'Up close, loud, and straight down the middle.'},
+  kill_smite:    {name:'Wrath of God',  icon:'⚡', price:50, verb:'SMITTEN',      d:'Lightning from a clear sky. The heavens pick a side.'},
+};
+const HEAD_PRICE = {mortar:30, hellfire:80, nuke:200};     // two heads per dollar of list price
+const DEFAULT_MOVE = {p:'Trench Dagger', n:'War Steed', b:'Machine Gun', r:'Rocket Launcher',
+                      q:"Executioner's Blade", k:'Flintlock Pistol'};
+const PIECE_KEYS = ['p', 'n', 'b', 'r', 'q', 'k'];
+/* The currency's mark: the head and crown of the king silhouette. */
+const KH = '<span class="kh"><svg class="pcs flat" viewBox="11 1 23 21"><use href="#sil-k"/></svg></span>';
+
+/* Anything that came from a server or from storage and claims to be a
+   loadout: only skins and moves this build knows survive. */
+function cleanLoad(l){
+  const out = {skin:null, kills:{}};
+  if(!l || typeof l !== 'object') return out;
+  if(typeof l.skin === 'string' && Object.prototype.hasOwnProperty.call(SKINS, l.skin)) out.skin = l.skin;
+  if(l.kills && typeof l.kills === 'object'){
+    for(const k of PIECE_KEYS){
+      const v = l.kills[k];
+      if(typeof v === 'string' && Object.prototype.hasOwnProperty.call(MOVES, v)) out.kills[k] = v;
+    }
+  }
+  return out;
+}
 
 /* --- Holiday sales ---------------------------------------------------------
    A discount tier is just another price. Each (item, tier) pair is its own
@@ -1750,6 +1890,49 @@ function makeSupabaseBackend(){
               bestLeague:r.out_best_league, delta:r.out_delta};
     },
 
+    /* Referee tickets (010). A bot game opens a ticket when it starts and
+       closes it with the result. The server fixes the bot's rating from its
+       level, times the game, and reads weapon use from its own counters, so
+       none of those are ours to report. null from botStart: a server that
+       predates 010, where gc_apply_result is still the only way in. */
+    async botStart(level, color){
+      const {data, error} = await sb.rpc('gc_bot_start', {p_level: level|0, p_color: color === 'b' ? 'b' : 'w'});
+      if(noSuchRpc(error)) return null;
+      if(error) throw error;
+      return data || null;
+    },
+    async botFinish({game, score, kills, plies, moves, weapon}){
+      const {data, error} = await sb.rpc('gc_bot_finish', {
+        p_game: game, p_score: score, p_kills: kills|0, p_plies: plies|0,
+        p_moves: moves || null, p_weapon: !!weapon});
+      if(error) throw error;
+      return data;
+    },
+
+    /* King's Heads (010): the balance, what is owned, what is equipped, and
+       the server's price list. null from a server that predates 010. */
+    async locker(){
+      const {data, error} = await sb.rpc('gc_locker');
+      if(noSuchRpc(error)) return null;
+      if(error) throw error;
+      return data || null;
+    },
+    async shopBuy(item, price){
+      const {data, error} = await sb.rpc('gc_shop_buy', {p_item: item, p_price: price|0});
+      if(error) throw error;
+      return data;
+    },
+    async setLoadout(l){
+      const {data, error} = await sb.rpc('gc_set_loadout', {p_loadout: l});
+      if(error) throw error;
+      return data;
+    },
+    async loadoutOf(id){
+      const {data, error} = await sb.rpc('gc_loadout_of', {p_id: id});
+      if(error) throw error;
+      return data;
+    },
+
     /* Joins the queue and polls gc_find_match() until it comes back with an
        opponent. Polling rather than waiting on a Realtime push, because the
        RPC is the single point where pairing is serialised: whichever side
@@ -2185,6 +2368,29 @@ const sfx = {
   win(){ [523,659,784,1046].forEach((f,i)=>tone({f0:f,dur:.3,type:'triangle',vol:.16,delay:i*.13})); },
   lose(){ tone({f0:300,f1:130,dur:.9,type:'sawtooth',vol:.16}); tone({f0:150,f1:70,dur:1,type:'sine',vol:.2,delay:.1}); },
   mate(){ noise({dur:1.1,vol:.7,f0:500,f1:50}); tone({f0:98,f1:30,dur:1.1,type:'sawtooth',vol:.3}); },
+  /* the Trophy Hall's finishing moves */
+  crank(){ for(let i=0;i<3;i++) noise({dur:.03,vol:.3,ftype:'highpass',f0:2400,delay:i*.09}); tone({f0:140,f1:210,dur:.26,type:'triangle',vol:.07}); },
+  twang(){ tone({f0:330,f1:90,dur:.22,type:'triangle',vol:.25}); noise({dur:.1,vol:.3,ftype:'highpass',f0:1800,f1:5200}); },
+  thunk(){ noise({dur:.09,vol:.6,f0:700,f1:140}); tone({f0:120,f1:50,dur:.14,type:'sine',vol:.35}); },
+  crack(){
+    noise({dur:.05,vol:1,ftype:'highpass',f0:3000});
+    noise({dur:.7,vol:.5,f0:900,f1:90,delay:.02});
+    tone({f0:160,f1:38,dur:.4,type:'sine',vol:.45});
+  },
+  glass(){ noise({dur:.16,vol:.5,ftype:'highpass',f0:4200,f1:7000}); for(let i=0;i<4;i++) tone({f0:rnd(2200,4200),dur:.07,type:'triangle',vol:.07,delay:i*.03}); },
+  sizzle(){ noise({dur:.95,vol:.3,ftype:'highpass',f0:3800,f1:1500}); noise({dur:.5,vol:.18,ftype:'bandpass',f0:800,q:3,delay:.1}); },
+  flame(){ noise({dur:.85,vol:.55,ftype:'bandpass',f0:420,f1:900,q:.6}); noise({dur:.85,vol:.25,f0:160}); },
+  saw(){
+    tone({f0:68,f1:128,dur:.24,type:'sawtooth',vol:.3});
+    tone({f0:128,f1:112,dur:.78,type:'sawtooth',vol:.36,delay:.24});
+    tone({f0:259,f1:226,dur:.78,type:'square',vol:.09,delay:.24});
+    for(let i=0;i<13;i++) noise({dur:.05,vol:.32,ftype:'bandpass',f0:rnd(900,1900),q:2,delay:.24+i*.06});
+  },
+  thunder(){
+    noise({dur:.06,vol:1,ftype:'highpass',f0:2400});
+    noise({dur:1.5,vol:.9,f0:320,f1:38,delay:.03});
+    tone({f0:58,f1:24,dur:1.2,type:'sine',vol:.6,delay:.03});
+  },
 };
 
 /* =====================================================================
@@ -2238,6 +2444,34 @@ FX.rocket = (x1,y1,x2,y2,ms)=> new Promise(res=>{
         rot:Math.atan2(y2-y1,x2-x1)});
   setTimeout(res, ms);   // resolve independently of the render loop
 });
+/* --- for the Trophy Hall's finishing moves --- */
+const ACIDC = ['#8dff3a','#5fd81e','#b6ff6a','#3fae14'];
+/* a thrown or fired thing: 'bolt' flies flat, 'flask' tumbles over an arc */
+FX.proj = (kind,x1,y1,x2,y2,ms,arc=0,gory=false)=> new Promise(res=>{
+  addP({type:'pj', kind, gory, x:x1, y:y1, x1, y1s:y1, x2, y2, arc, life:ms/1000,
+        rot:Math.atan2(y2-y1,x2-x1)});
+  setTimeout(res, ms);
+});
+FX.bolt = (x1,y1,x2,y2)=>{          // lightning: one jagged stroke, gone in a fifth of a second
+  const pts = [[x1,y1]], n = 7;
+  for(let i=1;i<n;i++){ const t = i/n; pts.push([x1+(x2-x1)*t+rnd(-17,17), y1+(y2-y1)*t+rnd(-5,5)]); }
+  pts.push([x2,y2]);
+  addP({type:'lz', x:x2, y:y2, pts, life:.2});
+};
+FX.dot = (x,y,life=.9)=> addP({type:'ld', x, y, life});
+FX.saw = (x,y,ang,life,push=0)=> addP({type:'sw', x, y, vx:0, vy:0, rot:ang, life, push});
+FX.acid = (x,y,n,pow=3)=>{
+  n = Math.round(n*FX.gore);
+  for(let i=0;i<n;i++){
+    const a = rnd(0,Math.PI*2), v = rnd(.5,1)*pow;
+    addP({type:'b', ns:true, x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v - rnd(0,pow*.6), g:.2,
+          life:rnd(.35,.8), size:rnd(1.6,4), col:pick(ACIDC)});
+  }
+};
+FX.ash = (x,y,n=14)=>{
+  for(let i=0;i<n;i++) addP({type:'g', x:x+rnd(-10,10), y:y+rnd(-14,8), vx:rnd(-.7,.7), vy:rnd(-1.4,-.2), g:.03,
+        life:rnd(.6,1.3), size:rnd(2,4.5), col:pick(['#2a2422','#3b3431','#17110f']), rot:rnd(0,6), vr:rnd(-.2,.2)});
+};
 
 /* persistent stains */
 function stainBlood(x,y,r=14){
@@ -2275,6 +2509,19 @@ function stainPrint(x,y){
   }
   stCtx.globalAlpha = 1;
 }
+function stainAcid(x,y){
+  stCtx.globalAlpha = .5;
+  for(let i=0;i<4;i++){
+    stCtx.fillStyle = pick(ACIDC);
+    stCtx.beginPath(); stCtx.ellipse(x+rnd(-9,9), y+10+rnd(-4,4), rnd(6,15), rnd(3,7), 0, 0, 7); stCtx.fill();
+  }
+  stCtx.globalAlpha = 1;
+}
+function stainAsh(x,y){
+  stCtx.globalAlpha = .55; stCtx.fillStyle = '#1b1614';
+  stCtx.beginPath(); stCtx.ellipse(x, y+12, 15, 6, 0, 0, 7); stCtx.fill();
+  stCtx.globalAlpha = 1;
+}
 const clearStains = ()=> stCtx.clearRect(0,0,512,512);
 
 /* main FX loop — sleeps when idle so the page can reach a paint-stable state */
@@ -2289,7 +2536,7 @@ function fxLoop(now){
     p.t += dt;
     if(p.t < 0) continue;                       // delayed spawn
     if(p.t >= p.life){
-      if(p.type==='b' && p.size>2.4 && p.vy>0) stainBlood(p.x,p.y,4);
+      if(p.type==='b' && !p.ns && p.size>2.4 && p.vy>0) stainBlood(p.x,p.y,4);
       if(p.type==='h'){ stainBlood(p.x,p.y,10); }
       FX.parts.splice(i,1); continue;
     }
@@ -2302,6 +2549,34 @@ function fxLoop(now){
       fxCtx.fillStyle='#c9c2b4'; fxCtx.fillRect(-9,-3,15,6);
       fxCtx.fillStyle='#d92632'; fxCtx.beginPath(); fxCtx.moveTo(6,-3); fxCtx.lineTo(13,0); fxCtx.lineTo(6,3); fxCtx.fill();
       fxCtx.fillStyle='#ffb347'; fxCtx.beginPath(); fxCtx.moveTo(-9,-2); fxCtx.lineTo(-9-rnd(5,11),0); fxCtx.lineTo(-9,2); fxCtx.fill();
+      fxCtx.restore();
+      continue;
+    }
+    if(p.type==='pj'){
+      p.x = p.x1 + (p.x2-p.x1)*k;
+      p.y = p.y1s + (p.y2-p.y1s)*k - Math.sin(k*Math.PI)*p.arc;
+      fxCtx.save(); fxCtx.translate(p.x,p.y);
+      if(p.kind==='flask'){
+        fxCtx.rotate(k*11);
+        fxCtx.fillStyle='rgba(150,255,80,.95)'; fxCtx.beginPath(); fxCtx.arc(0,2,7.6,0,7); fxCtx.fill();
+        fxCtx.strokeStyle='rgba(255,255,255,.8)'; fxCtx.lineWidth=1.3; fxCtx.stroke();
+        fxCtx.fillStyle='#dfeee4'; fxCtx.fillRect(-2.6,-12,5.2,8);
+        fxCtx.fillStyle='#7a4a22'; fxCtx.fillRect(-3,-14.5,6,3);
+      } else {
+        fxCtx.rotate(p.rot);
+        fxCtx.lineCap='round';
+        fxCtx.strokeStyle='rgba(255,240,210,.3)'; fxCtx.lineWidth=2.4;            // the streak it leaves
+        fxCtx.beginPath(); fxCtx.moveTo(-56,0); fxCtx.lineTo(-24,0); fxCtx.stroke();
+        fxCtx.strokeStyle='#22140a'; fxCtx.lineWidth=5;                            // shaft, outlined
+        fxCtx.beginPath(); fxCtx.moveTo(-22,0); fxCtx.lineTo(11,0); fxCtx.stroke();
+        fxCtx.strokeStyle=p.gory ? '#b3202a' : '#c99a5b'; fxCtx.lineWidth=2.6;
+        fxCtx.beginPath(); fxCtx.moveTo(-22,0); fxCtx.lineTo(11,0); fxCtx.stroke();
+        fxCtx.lineCap='butt';
+        fxCtx.fillStyle=p.gory ? '#d92632' : '#eef2f5'; fxCtx.strokeStyle='#22140a'; fxCtx.lineWidth=1.2;   // head
+        fxCtx.beginPath(); fxCtx.moveTo(9,-5.5); fxCtx.lineTo(23,0); fxCtx.lineTo(9,5.5); fxCtx.closePath(); fxCtx.fill(); fxCtx.stroke();
+        fxCtx.fillStyle='#d92632';                                                 // fletching
+        fxCtx.beginPath(); fxCtx.moveTo(-22,0); fxCtx.lineTo(-30,-6); fxCtx.lineTo(-16,0); fxCtx.lineTo(-30,6); fxCtx.closePath(); fxCtx.fill();
+      }
       fxCtx.restore();
       continue;
     }
@@ -2320,6 +2595,25 @@ function fxLoop(now){
       case 's':
         fxCtx.globalAlpha = a*.35; fxCtx.fillStyle = p.col;
         fxCtx.beginPath(); fxCtx.arc(p.x,p.y,p.size*(1+k*2),0,7); fxCtx.fill(); break;
+      case 'fl': {                                      // flamethrower jet: swells and reddens as it travels
+        fxCtx.globalCompositeOperation = 'lighter';
+        fxCtx.globalAlpha = Math.min(1, a*2.6) * .62;
+        fxCtx.fillStyle = k<.3 ? '#ffd76a' : (k<.68 ? '#ff7a1e' : '#c4211c');
+        fxCtx.beginPath(); fxCtx.arc(p.x,p.y,p.size*(.5+k*1.25),0,7); fxCtx.fill();
+        fxCtx.globalCompositeOperation = 'source-over'; break; }
+      case 'sw': {                                      // chainsaw: body, bar, and a chain that runs
+        const j = Math.sin(p.t*190)*1.3;
+        fxCtx.globalAlpha = Math.min(1, a*5);
+        fxCtx.save(); fxCtx.translate(p.x + Math.cos(p.rot)*p.push*k + j, p.y + Math.sin(p.rot)*p.push*k - j); fxCtx.rotate(p.rot);
+        fxCtx.fillStyle='#d9661c'; fxCtx.strokeStyle='#1c1410'; fxCtx.lineWidth=1.4;
+        fxCtx.fillRect(-13,-7,17,14); fxCtx.strokeRect(-13,-7,17,14);
+        fxCtx.fillStyle='#2b2f36'; fxCtx.fillRect(-16,-9,5,4);
+        fxCtx.fillStyle='#c9ced4';
+        fxCtx.beginPath(); fxCtx.moveTo(4,-4.5); fxCtx.lineTo(36,-4.5); fxCtx.arc(36,0,4.5,-Math.PI/2,Math.PI/2); fxCtx.lineTo(4,4.5); fxCtx.closePath();
+        fxCtx.fill(); fxCtx.stroke();
+        fxCtx.strokeStyle='#1c1410'; fxCtx.lineWidth=2.2; fxCtx.setLineDash([3,3]); fxCtx.lineDashOffset = -p.t*520;
+        fxCtx.stroke(); fxCtx.setLineDash([]);
+        fxCtx.restore(); break; }
       case 'f': {
         fxCtx.globalAlpha = a;
         fxCtx.fillStyle = k<.3 ? '#ffe08a' : (k<.6 ? '#ff8c2e' : '#d92632');
@@ -2350,6 +2644,20 @@ function fxLoop(now){
         fxCtx.beginPath(); fxCtx.arc(0,p.size*.7,p.size*.45,0,7); fxCtx.fill();
         fxCtx.restore();
         if(Math.random()<.5) FX.blood(p.x,p.y+6,1,1);
+        break;
+      case 'lz':
+        fxCtx.globalAlpha = Math.min(1, a*1.6);
+        fxCtx.lineJoin = 'round';
+        for(const [w,c] of [[9,'rgba(140,190,255,.35)'],[4,'rgba(200,225,255,.8)'],[1.6,'#ffffff']]){
+          fxCtx.strokeStyle = c; fxCtx.lineWidth = w; fxCtx.beginPath();
+          p.pts.forEach((q,i)=> i ? fxCtx.lineTo(q[0],q[1]) : fxCtx.moveTo(q[0],q[1]));
+          fxCtx.stroke();
+        }
+        break;
+      case 'ld':
+        fxCtx.fillStyle = '#ff2a2a';
+        fxCtx.globalAlpha = .25; fxCtx.beginPath(); fxCtx.arc(p.x,p.y,6.5,0,7); fxCtx.fill();
+        fxCtx.globalAlpha = .6 + .4*Math.sin(p.t*42); fxCtx.beginPath(); fxCtx.arc(p.x,p.y,2.6,0,7); fxCtx.fill();
         break;
     }
     fxCtx.globalAlpha = 1;
@@ -2508,6 +2816,42 @@ const pieceMarkup = type => `<svg viewBox="0 0 45 45" class="pcs">${PC_SHADOW}${
     `<symbol id="sil-${k}" viewBox="0 0 45 45">${(v.match(/<[a-z]+ class="f"[^>]*\/>/g)||[]).join('')}</symbol>`
   ).join(''));
 })();
+/* Army skins: one gradient per side per skin, and the rules that point a
+   piece at them. Built from SKINS so a new skin is a table row, not CSS.
+   `.sk-<id>.c-<side>` on any element (a board piece, a shop preview) dresses
+   the full piece SVG inside it. */
+(function buildSkins(){
+  const defs = document.querySelector('svg defs');
+  if(!defs) return;                 // skins degrade to the standard set
+  const offs = [0,.14,.36,.62,.86,1];
+  let grads = '', css = '';
+  for(const [id, sk] of Object.entries(SKINS)){
+    const k = id.slice(5);
+    for(const c of ['w','b']){
+      const a = sk[c], gid = `gc${c.toUpperCase()}-${k}`, sel = `.sk-${k}.c-${c}`;
+      grads += `<linearGradient id="${gid}" gradientUnits="userSpaceOnUse" x1="8" y1="0" x2="37" y2="0">`
+             + offs.map((o,i)=>`<stop offset="${o}" stop-color="${a[i]}"/>`).join('') + '</linearGradient>';
+      css += `${sel} .pcs .f{fill:url(#${gid}); stroke:${a[6]};}`
+           + `${sel} .pcs .d{stroke:${a[6]};}${sel} .pcs .ey{fill:${a[6]};}`;
+      if(sk.glow)  css += `${sel} .pcs:not(.flat){filter:drop-shadow(0 2px 2px rgba(0,0,0,.55)) drop-shadow(0 0 5px ${sk.glow[c]});}`;
+      if(sk.alpha) css += `${sel} .pcs:not(.flat){opacity:${sk.alpha};}`;
+    }
+  }
+  defs.insertAdjacentHTML('beforeend', grads);
+  const st = document.createElement('style');
+  st.textContent = css;
+  document.head.appendChild(st);
+})();
+/* Which loadout a colour is playing under in this game (null: the standard
+   set and the six born-with kills). Set by setLoadouts(). */
+const loadOf   = color => (G && G.load && G.load[color]) || null;
+const skinCls  = color => { const l = loadOf(color); return l && l.skin ? ' sk-' + l.skin.slice(5) : ''; };
+const pieceCls = color => `piece c-${color}${skinCls(color)}`;
+/* what the bits of a blown-apart piece are made of */
+const matterOf = color => { const l = loadOf(color), sk = l && SKINS[l.skin]; return sk ? sk[color][3] : PC_MATTER[color]; };
+/* a full shaded piece outside the board (shop cards, the loadout rows) */
+const piecePreview = (type, color, skin) =>
+  `<span class="pv c-${color}${skin ? ' sk-' + skin.slice(5) : ''}">${pieceMarkup(type)}</span>`;
 const pieceIcon = (type, color, cls='') =>
   `<span class="c-${color} pic ${cls}"><svg class="pcs flat" viewBox="0 0 45 45"><use href="#sil-${type}"/></svg></span>`;
 const setGlyph = (el, type) => { inner(el).innerHTML = pieceMarkup(type); };
@@ -2528,7 +2872,7 @@ function buildSquares(){
 }
 function makePieceEl(type,color,sq){
   const el = document.createElement('div');
-  el.className = `piece c-${color}`;
+  el.className = pieceCls(color);
   el.dataset.type = type; el.dataset.color = color;
   el.innerHTML = `<span class="pg">${pieceMarkup(type)}</span>`;
   const p = sqXY(sq); setPos(el,p.x,p.y);
@@ -2555,7 +2899,7 @@ function syncPieces(){
     if(!w){ el.remove(); G.pieces.delete(sq); continue; }
     if(el.dataset.type!==w.type || el.dataset.color!==w.color){
       el.dataset.type=w.type; el.dataset.color=w.color;
-      el.className=`piece c-${w.color}`; setGlyph(el, w.type);
+      el.className=pieceCls(w.color); setGlyph(el, w.type);
     }
     const p = sqXY(sq);
     if(Math.abs(el._x-p.x)>1 || Math.abs(el._y-p.y)>1) setPos(el,p.x,p.y);
@@ -2616,10 +2960,11 @@ function feed(html, sys=false){
   kf.prepend(d);
   while(kf.children.length > 24) kf.lastChild.remove();
 }
-function feedKill(res, vType, vColor){
+function feedKill(res, vType, vColor, km){
   const aCls = res.color==='w' ? 'pw':'pb', vCls = vColor==='w' ? 'pw':'pb';
   const aG = pieceIcon(res.piece, res.color), vG = pieceIcon(vType, vColor);
-  feed(`<span class="${aCls}">${aG} ${NAME[res.piece]}</span> <span class="verb">${VERB[res.piece]}</span> <span class="${vCls}">${vG} ${NAME[vType]}</span> on ${res.to}`);
+  const verb = km && MOVES[km] ? MOVES[km].verb : VERB[res.piece];
+  feed(`<span class="${aCls}">${aG} ${NAME[res.piece]}</span> <span class="verb">${verb}</span> <span class="${vCls}">${vG} ${NAME[vType]}</span> on ${res.to}`);
 }
 function addMorgue(vType, vColor){
   // dead piece appears in the CAPTURING side's bar morgue
@@ -2750,7 +3095,7 @@ const KILLS = {
     FX.fire(bC.x, bC.y, 26);
     FX.smoke(bC.x, bC.y, 16, .25);
     FX.ring(bC.x, bC.y);
-    FX.gibs(bC.x, bC.y, PC_MATTER[V.dataset.color], 16);
+    FX.gibs(bC.x, bC.y, matterOf(V.dataset.color), 16);
     FX.blood(bC.x, bC.y, 26, 5.5);
     stainScorch(bC.x, bC.y);
     stainBlood(bC.x, bC.y, 22);
@@ -2802,7 +3147,7 @@ const KILLS = {
     await wait(90);
     sfx.squelch();
     redFlash();
-    FX.head(bC.x, bC.y - S*.26, PC_MATTER[V.dataset.color], Math.cos(ang)>=0?1:-1);
+    FX.head(bC.x, bC.y - S*.26, matterOf(V.dataset.color), Math.cos(ang)>=0?1:-1);
     FX.blood(bC.x, bC.y - 14, 26, 4.2, -Math.PI/2, .9);   // fountain
     const death = (async()=>{ await wait(260); FX.blood(bC.x, bC.y-10, 10, 3, -Math.PI/2, .8);
                               await fallDie(V, bC.x, bC.y, Math.cos(ang)>=0?1:-1); })();
@@ -2834,6 +3179,223 @@ const KILLS = {
 };
 
 /* =====================================================================
+   FINISHING MOVES — bought with King's Heads in the Trophy Hall and handed
+   to whichever piece the player likes. So unlike the six above, none of
+   these may assume how far away the victim is or along which line it
+   stands. Same contract otherwise: the attacker ends on G.lastTo.
+===================================================================== */
+/* cut clean down the middle: the two halves fall away from each other */
+async function splitDie(V, cx, cy){
+  V.style.zIndex = 5;
+  const g = inner(V);
+  g.style.transform = '';
+  const halves = [-1, 1].map(side=>{
+    const h = g.cloneNode(true);
+    h.style.position = 'absolute'; h.style.inset = '0';
+    h.style.clipPath = side < 0 ? 'inset(0 50% 0 0)' : 'inset(0 0 0 50%)';
+    h.style.transformOrigin = '50% 92%';
+    V.appendChild(h);
+    return h;
+  });
+  g.style.display = 'none';
+  await anim(480, t=>{
+    halves.forEach((h,i)=>{ const s = i ? 1 : -1; h.style.transform = `translate(${s*13*t}px,${4*t}px) rotate(${s*82*t}deg)`; });
+    V.style.opacity = 1 - Math.max(0, t-.35)*1.4;
+  }, easeIn);
+  stainPool(cx, cy);
+  V.remove();
+}
+/* burnt through: what is left folds into a heap of ash */
+async function ashDie(V, cx, cy){
+  const g = inner(V);
+  g.style.transformOrigin = '50% 95%';
+  FX.ash(cx, cy, 20);
+  await anim(360, t=>{ g.style.transform = `scaleY(${1 - t*.92}) scaleX(${1 + t*.2})`; V.style.opacity = 1 - t*.65; }, easeIn);
+  stainScorch(cx, cy); stainAsh(cx, cy);
+  V.remove();
+}
+
+const XKILLS = {
+  /* CROSSBOW — crank, loose, and the bolt goes straight through */
+  async kill_crossbow(A, V, aC, bC){
+    const ang = Math.atan2(bC.y-aC.y, bC.x-aC.x), cx = Math.cos(ang), sy = Math.sin(ang);
+    const g = inner(A);
+    sfx.crank();
+    await anim(300, t=>{ g.style.transform = `translate(${-cx*5*t}px,${-sy*5*t}px)`; });     // drawing back
+    await wait(130);
+    sfx.twang();
+    g.style.transform = `translate(${cx*4}px,${sy*4}px)`;
+    const mx = aC.x + cx*S*.4, my = aC.y + sy*S*.4;
+    await FX.proj('bolt', mx, my, bC.x, bC.y, Math.max(130, Math.hypot(bC.x-mx, bC.y-my)*.62));
+    g.style.transform = '';
+    sfx.thunk();
+    redFlash();
+    FX.blood(bC.x, bC.y, 26, 5.2, ang, .5);                // out the far side, along the shot
+    FX.blood(bC.x, bC.y, 8, 2.2);
+    FX.proj('bolt', bC.x, bC.y, bC.x + cx*S*1.05, bC.y + sy*S*1.05, 170, 0, true);   // and it keeps going
+    await shiver(V, 240, 3);
+    stainBlood(bC.x + cx*S*.55, bC.y + sy*S*.55, 14);
+    const death = knockDie(V, bC.x, bC.y, ang);
+    await wait(200);
+    await Promise.all([death, glide(A, G.lastTo, 330, easeInOut)]);
+  },
+
+  /* SNIPER RIFLE — a red dot, a long breath, no head */
+  async kill_sniper(A, V, aC, bC){
+    const ang = Math.atan2(bC.y-aC.y, bC.x-aC.x), cx = Math.cos(ang), sy = Math.sin(ang);
+    const dir = cx >= 0 ? 1 : -1, g = inner(A), hy = bC.y - S*.22;
+    FX.dot(bC.x, hy, .95);
+    sfx.cock();
+    await anim(260, t=>{ g.style.transform = `rotate(${-6*t*dir}deg)`; });
+    await wait(600);                                        // the breath
+    sfx.crack();
+    redFlash();
+    const mx = aC.x + cx*S*.42, my = aC.y + sy*S*.42;
+    FX.flash(mx, my, ang);
+    FX.tracer(mx, my, bC.x, hy);
+    FX.shake = 8;
+    g.style.transform = `translate(${-cx*6}px,${-sy*6}px) rotate(${-6*dir}deg)`;   // recoil
+    inner(V).style.clipPath = 'inset(36% 0 0 0)';           // where the head was
+    FX.blood(bC.x, hy, 36, 6.5, ang, .6);                   // red mist out the back
+    FX.gibs(bC.x, hy, matterOf(V.dataset.color), 7);
+    stainBlood(bC.x + cx*S*.6, bC.y + sy*S*.6, 18);
+    await wait(100);
+    g.style.transform = '';
+    await wait(300);                                        // it stands there a moment
+    FX.blood(bC.x, bC.y - 10, 14, 3.2, -Math.PI/2, .8);
+    const death = fallDie(V, bC.x, bC.y, dir);
+    await wait(180);
+    await Promise.all([death, glide(A, G.lastTo, 360, easeInOut)]);
+  },
+
+  /* ACID FLASK — one lob, and they melt where they stand */
+  async kill_acid(A, V, aC, bC){
+    const dir = bC.x >= aC.x ? 1 : -1, g = inner(A), vg = inner(V);
+    await anim(200, t=>{ g.style.transform = `rotate(${-14*t*dir}deg)`; });       // wind up
+    sfx.dash();
+    const flight = FX.proj('flask', aC.x, aC.y - S*.2, bC.x, bC.y - S*.15, 440,
+                           40 + Math.hypot(bC.x-aC.x, bC.y-aC.y)*.12);
+    await anim(140, t=>{ g.style.transform = `rotate(${(-14 + 24*t)*dir}deg)`; });
+    await anim(130, t=>{ g.style.transform = `rotate(${10*(1-t)*dir}deg)`; });
+    g.style.transform = '';
+    await flight;
+    sfx.glass(); sfx.sizzle();
+    redFlash();
+    FX.acid(bC.x, bC.y - S*.15, 30, 4);
+    vg.style.transformOrigin = '50% 92%';
+    await anim(920, t=>{
+      vg.style.transform = `scaleY(${1 - t*.9}) scaleX(${1 + t*.32})`;
+      vg.style.filter = `sepia(1) saturate(${1 + t*5}) hue-rotate(${55*t}deg) brightness(${1 - t*.35})`;
+      if(Math.random() < .5)  FX.acid(bC.x + rnd(-12,12), bC.y + rnd(-10,14), 1, 1.6);
+      if(Math.random() < .25) FX.smoke(bC.x + rnd(-8,8), bC.y, 1);
+      if(Math.random() < .2)  FX.blood(bC.x + rnd(-8,8), bC.y + rnd(0,10), 1, 1.5);
+    }, t=>t);
+    stainBlood(bC.x, bC.y + 6, 10);
+    stainAcid(bC.x, bC.y);
+    await anim(260, t=>{ V.style.opacity = 1 - t; });
+    V.remove();
+    await glide(A, G.lastTo, 340, easeInOut);
+  },
+
+  /* FLAMETHROWER — a river of fire, then ash */
+  async kill_flame(A, V, aC, bC){
+    const ang = Math.atan2(bC.y-aC.y, bC.x-aC.x), cx = Math.cos(ang), sy = Math.sin(ang);
+    const mx = aC.x + cx*S*.42, my = aC.y + sy*S*.42, dist = Math.hypot(bC.x-mx, bC.y-my);
+    const g = inner(A), vg = inner(V);
+    const v = Math.max(3.2, dist/22);                       // px a frame: the stream arrives fast at any range
+    sfx.flame();
+    await anim(840, t=>{
+      for(let i=0;i<4;i++){
+        const a = ang + rnd(-.1,.1), sp = v*rnd(.85,1.15);
+        addP({type:'fl', x:mx, y:my, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp,
+              life:dist/(sp*60) + rnd(.03,.14), size:rnd(5,9)});
+      }
+      g.style.transform = `translate(${rnd(-1.5,1.5) - cx*2}px,${rnd(-1.5,1.5) - sy*2}px)`;
+      if(t > .2){
+        const b = Math.min(1, (t-.2)/.6);                   // cooking
+        vg.style.filter = `brightness(${1 - b*.9}) sepia(${b}) saturate(${1 + b*2})`;
+        vg.style.transform = `translate(${rnd(-3,3)*b}px,${rnd(-3,3)*b}px)`;
+        if(Math.random() < .6) FX.fire(bC.x + rnd(-12,12), bC.y + rnd(-18,12), 1);
+        if(Math.random() < .3) FX.smoke(bC.x, bC.y - 14, 1);
+      }
+    }, t=>t);
+    g.style.transform = ''; vg.style.transform = '';
+    redFlash();
+    FX.fire(bC.x, bC.y, 14);
+    FX.smoke(bC.x, bC.y - 8, 12, .3);
+    await ashDie(V, bC.x, bC.y);
+    await wait(120);
+    await glide(A, G.lastTo, 340, easeInOut);
+  },
+
+  /* CHAINSAW — up close, loud, straight down the middle */
+  async kill_saw(A, V, aC, bC){
+    const ang = Math.atan2(bC.y-aC.y, bC.x-aC.x), cx = Math.cos(ang), sy = Math.sin(ang);
+    sfx.dash();
+    await moveToC(A, bC.x - cx*S*.52, bC.y - sy*S*.52, 190, easeOut);
+    sfx.saw();
+    const x0 = A._x, y0 = A._y, vg = inner(V);
+    FX.saw(bC.x - cx*S*.42, bC.y - sy*S*.42 - 4, ang, 1.05, S*.2);
+    await wait(230);                                        // the rev
+    redFlash();
+    await anim(780, t=>{
+      const push = S*.2*t;                                  // leaning into it
+      setPos(A, x0 + cx*push + rnd(-1.6,1.6), y0 + sy*push + rnd(-1.6,1.6));
+      vg.style.transform = `translate(${rnd(-3.5,3.5)}px,${rnd(-3.5,3.5)}px)`;
+      FX.blood(bC.x + rnd(-4,4), bC.y - S*.28 + t*S*.5, 3, 4.6,
+               ang + (Math.random() < .5 ? 1.25 : -1.25), .7);   // both sides, as the bar comes down
+      if(Math.random() < .3) FX.gibs(bC.x, bC.y, matterOf(V.dataset.color), 1);
+      FX.shake = Math.max(FX.shake, 3);
+    }, t=>t);
+    sfx.squelch();
+    FX.blood(bC.x, bC.y, 26, 4.5);
+    const death = splitDie(V, bC.x, bC.y);
+    await wait(260);
+    await Promise.all([death, glide(A, G.lastTo, 260)]);
+  },
+
+  /* WRATH OF GOD — the sky goes dark, and then it does not */
+  async kill_smite(A, V, aC, bC){
+    const g = inner(A), vg = inner(V), sky = $('#sky');
+    const light = (bg, op, fade) => { sky.style.transition = fade ? 'opacity ' + fade + 's' : ''; sky.style.background = bg; sky.style.opacity = op; };
+    const strike = ()=> FX.bolt(bC.x + rnd(-46,46), -6, bC.x, bC.y - S*.3);
+    await anim(280, t=>{ g.style.transform = `translateY(${-7*t}px) scale(${1 + .08*t})`; });   // it calls
+    light('#05060c', .6, .25);                              // the sky goes dark
+    await wait(320);
+    sfx.thunder();
+    light('#eaf2ff', .5);
+    strike(); strike();
+    redFlash();
+    FX.shake = 14;
+    vg.style.filter = 'brightness(5) saturate(0)';
+    FX.ring(bC.x, bC.y);
+    FX.fire(bC.x, bC.y, 10);
+    await wait(70);
+    light('#05060c', .45);
+    await wait(60);
+    light('#eaf2ff', .4);
+    strike();
+    FX.blood(bC.x, bC.y, 18, 5);
+    await wait(70);
+    light('#05060c', .3);
+    await wait(30);
+    light('#05060c', 0, .5);
+    vg.style.filter = 'brightness(.08)';                    // a charred shell
+    FX.smoke(bC.x, bC.y - 10, 14, .3);
+    await shiver(V, 260, 2);
+    await ashDie(V, bC.x, bC.y);
+    await anim(200, t=>{ g.style.transform = `translateY(${-7*(1-t)}px) scale(${1 + .08*(1-t)})`; });
+    g.style.transform = '';
+    await glide(A, G.lastTo, 340, easeInOut);
+  },
+};
+/* the finishing move a piece of this colour kills with, or null for its own */
+const killMoveOf = (color, piece) => {
+  const l = loadOf(color), id = l && l.kills && l.kills[piece];
+  return id && XKILLS[id] ? id : null;
+};
+
+/* =====================================================================
    MOVE EXECUTION
 ===================================================================== */
 async function doMove(mv, opt={}){
@@ -2846,6 +3408,7 @@ async function doMove(mv, opt={}){
      The server enforces turn and order, so a rejection means we're out of
      sync, and the fix is to resync rather than to retry this move. */
   if(G.mode==='live' && G.matchId && !opt.remote) relaySend(res);
+  if(G.log) G.log.push(res.san);       // the referee keeps the move list of a bot game (010)
   G.busy = true;
   updateNukeUI();            // can't launch mid-execution
   clearHints();
@@ -2865,8 +3428,9 @@ async function doMove(mv, opt={}){
     A.style.zIndex = 6;
     if(isCap && V){
       const vType = V.dataset.type, vColor = V.dataset.color;
-      await KILLS[res.piece](A, V, ctr(res.from), ctr(vicSq));
-      feedKill(res, vType, vColor);
+      const km = killMoveOf(res.color, res.piece);          // a Trophy Hall move, or the piece's own
+      await (km ? XKILLS[km] : KILLS[res.piece])(A, V, ctr(res.from), ctr(vicSq));
+      feedKill(res, vType, vColor, km);
       addMorgue(vType, vColor);
       bumpKills();
     } else if(res.flags.includes('k') || res.flags.includes('q')){
@@ -3139,32 +3703,44 @@ function startGame(opts){
     rated: mode !== 'local',
     kills: 0, busy: false, over: false, sel: null, lastFrom: null, lastTo: null,
     pieces: new Map(),
+    log: [],                               // SAN of every move, for the referee (010)
+    botGame: null,                         // the referee's ticket for a bot game
+    demo: (mode === 'local' && opts.demo) || null,   // Trophy Hall "try it": a loadout to show off
   };
+  if(G.demo && opts.fen) G.chess.load(opts.fen);
+  if(G.demo) G.rated = false;
   G.orient = G.mode==='local' ? 'w' : G.playerColor;
   G.bottomColor = G.orient;
+  setLoadouts();
 
   clearStains();
   FX.parts.length = 0;
+  $('#sky').style.opacity = 0;
   $('#killfeed').innerHTML = '';
   $('#kill-count').firstChild.textContent = '0';
   $('#banner').classList.remove('on');
   $$('.morgue').forEach(m=>m.innerHTML='');
 
   paintGameChrome();
-  feed(G.mode==='local' ? 'Pass &amp; Play — unrated bloodbath. White moves first.'
+  paintDemoBar();
+  feed(G.demo ? `Trying the <b>${esc(MOVES[G.demo.move].name)}</b>. Every white piece kills with it. Capture something.`
+       : G.mode==='local' ? 'Pass &amp; Play — unrated bloodbath. White moves first.'
        : `Match started vs <b class="opp-nm">${esc(G.opp.name)}</b> (${esc(G.opp.rating)}). Rated. Good hunting.`, true);
   if(G.mode==='live') feed(`You are <b>${G.playerColor==='w'?'White':'Black'}</b> — a real opponent is on the other side.`, true);
   saveGame();
   startRelay();
+  openBotTicket();
+  fetchOppLoadout();
   maybeBotMove();
 }
 
 /* ---- resume-after-refresh: persist the live match to localStorage ---- */
 function saveGame(){
-  if(!G || G.over){ clearSavedGame(); return; }
+  if(!G || G.over || G.demo){ clearSavedGame(); return; }   // a demo is not a match to come back to
   try{
     localStorage.setItem('gorechess_game', JSON.stringify({
       v:1, mode:G.mode, playerColor:G.playerColor, opp:G.opp,
+      botGame:G.botGame || null, log:G.log || [],
       matchId:G.matchId || null, plies:livePly(),
       fen:G.chess.fen(), kills:G.kills, weaponUsed:!!G.weaponUsed,
       morgueB:$('#bar-bottom .morgue').innerHTML, morgueT:$('#bar-top .morgue').innerHTML,
@@ -3185,12 +3761,15 @@ function restoreGame(s){
     rated:s.mode!=='local' && !s.weaponUsed, weaponUsed:!!s.weaponUsed,
     kills:s.kills||0, busy:false, over:false, sel:null,
     lastFrom:s.lastFrom||null, lastTo:s.lastTo||null, pieces:new Map(),
+    log: Array.isArray(s.log) ? s.log : [], botGame: s.botGame || null, demo: null,
   };
   G.orient = G.mode==='local' ? 'w' : G.playerColor;
   G.bottomColor = G.orient;
+  setLoadouts();
 
   clearStains();
   FX.parts.length = 0;
+  $('#sky').style.opacity = 0;
   $('#banner').classList.remove('on');
   // restore the visible tallies from the saved match
   $('#killfeed').innerHTML = s.feed || '';
@@ -3199,6 +3778,8 @@ function restoreGame(s){
   $('#bar-top .morgue').innerHTML = s.morgueT || '';
 
   paintGameChrome();
+  paintDemoBar();
+  fetchOppLoadout();
   if(G.lastFrom && G.lastTo) markLast(G.lastFrom, G.lastTo);
   feed('↩ Resumed your match in progress.', true);
   /* A live match survives a refresh: the relay picks up from the ply we
@@ -3422,6 +4003,7 @@ async function fireWeapon(product, target, opt = {}){
     refreshHome();
   }
   G.weaponUsed = true;                 // half points from here on, whoever wins
+  if(G.log) G.log.push((product === 'hellfire' ? 'HF:' : 'MS:') + target);
 
   await strikeFX(product, target, victims, striker, remote);
 
@@ -3489,7 +4071,7 @@ async function strikeFX(product, target, victims, striker, remote){
   });
   for(const d of doomed){
     const el = G.pieces.get(d.sq), c = ctr(d.sq);
-    FX.gibs(c.x, c.y, PC_MATTER[d.color], 14);
+    FX.gibs(c.x, c.y, matterOf(d.color), 14);
     FX.blood(c.x, c.y, 12, 4);
     FX.fire(c.x, c.y, 6);
     stainPool(c.x, c.y);
@@ -3625,7 +4207,7 @@ async function nukeShockwave(loser){
     return Math.hypot(ca.x-256, ca.y-256) - Math.hypot(cb.x-256, cb.y-256);
   });
 
-  const gibCol = PC_MATTER[loser];
+  const gibCol = matterOf(loser);
   for(const d of doomed){
     const el = G.pieces.get(d.sq), c = ctr(d.sq);
     FX.gibs(c.x, c.y, gibCol, 16);
@@ -3726,7 +4308,7 @@ async function endGame(resigned=false, nuked=false){
     if(kEl){
       const c = ctr(loserKingSq);
       FX.blood(c.x, c.y, 34, 4.5);
-      FX.head(c.x, c.y - S*.26, PC_MATTER[winner==='w' ? 'b' : 'w'], Math.random()<.5?-1:1);
+      FX.head(c.x, c.y - S*.26, matterOf(winner==='w' ? 'b' : 'w'), Math.random()<.5?-1:1);
       await fallDie(kEl, c.x, c.y, 1, 600);
       G.pieces.delete(loserKingSq);
     }
@@ -3739,6 +4321,7 @@ async function endGame(resigned=false, nuked=false){
   /* results + rating */
   const goRes = $('#go-result');
   $('#go-war').classList.remove('on');      // filled in below, once the server has the result
+  $('#go-head').classList.remove('on');
   let score = null;  // player score for elo
   if(false){   // weapon matches are rated at half now (007); nothing is unrated any more
   } else if(G.mode==='local'){
@@ -3753,6 +4336,7 @@ async function endGame(resigned=false, nuked=false){
     const oldR = P.rating;
     const myKills = [...$('#bar-bottom .morgue').children].length;   // only your own
     const oldLeague = P.bestLeague|0;
+    const oldHeads = P.heads|0;
     const scoreOf = w => w == null ? .5 : (w === G.playerColor ? 1 : 0);
     score = scoreOf(winner);
 
@@ -3773,8 +4357,7 @@ async function endGame(resigned=false, nuked=false){
           score  = scoreOf(winner);
         }
       } else {
-        res = await Backend.applyResult({score, oppRating:G.opp.rating, kills:myKills, oppName:G.opp.name,
-                                         weapon: !!(nuked || G.weaponUsed)});
+        res = await recordBotResult(score, myKills, !!(nuked || G.weaponUsed));
       }
       if(res) Object.assign(P, {
         rating:res.rating, games:res.games, wins:res.wins, losses:res.losses,
@@ -3807,12 +4390,14 @@ async function endGame(resigned=false, nuked=false){
     saveProfile();
     refreshHome();
     if(res) showWarResult();     // not awaited: the verdict does not wait on the monthly board
+    showHeadResult(res, score === 1, !!nuked, oldHeads);
   }
   weaponPitch(G.mode !== 'local' && score === 0);
   $('#go-cause').textContent = cause + ((nuked || G.weaponUsed) ? ' · half points (weapons used)' : '');
   $('#go-kills').textContent = `☠ ${G.kills} pieces executed this game`;
   openOv('#ov-go');
   G.lastOpts = {mode:G.mode, playerColor:G.playerColor, opp:G.opp};
+  if(G.demo) Object.assign(G.lastOpts, {demo:G.demo, fen:DEMO_FEN});
 }
 
 /* =====================================================================
@@ -3909,6 +4494,7 @@ function refreshHome(){
       : `Nuke $${NUKE_PRICE_USD} · Hellfire $${PRODUCTS.hellfire.price} · Mortar $${PRODUCTS.mortar.price}. Half points when used.`;
   renderWar();
   renderWeaponPromo();
+  renderHeads();
 }
 let STORE_PLAY = false;          // true once the Play Billing service has been seen
 const PLAY_PRICES = {};          // product -> localised price label from Play
@@ -4131,6 +4717,302 @@ function weaponPitch(lost){
     + '<button>☢️ OPEN THE BLACK MARKET</button>';
   el.querySelector('button').onclick = ()=> $('#btn-store').click();
   el.classList.add('on');
+}
+
+/* ---------------- King's Heads + the Trophy Hall (backend/010) ----------------
+   The balance, the trophies and the loadout are the server's. P.heads,
+   P.items and P.loadout are a copy for drawing with; every purchase and
+   every change of loadout goes through an RPC and is re-read after. */
+let HALL_ON = false;      // the server runs King's Heads and has answered for this account
+let SHOP = null;          // its price list: id -> heads (null until it answers)
+const priceOf = id => (SHOP && SHOP[id] != null) ? SHOP[id]
+  : SKINS[id] ? SKINS[id].price : MOVES[id] ? MOVES[id].price : HEAD_PRICE[id];
+const onSale  = id => !SHOP || SHOP[id] != null;
+
+/* What this player has equipped and actually owns. */
+function myLoad(){
+  const l = cleanLoad(P.loadout), own = new Set(P.items || []);
+  if(l.skin && !own.has(l.skin)) l.skin = null;
+  for(const k of PIECE_KEYS) if(l.kills[k] && !own.has(l.kills[k])) delete l.kills[k];
+  return l;
+}
+/* Who is dressed how in this game. Bots fight in standard issue; a couch
+   game puts the owner's loadout on White; a live opponent brings their own. */
+function setLoadouts(){
+  if(!G) return;
+  const load = {w:null, b:null};
+  if(G.demo) load.w = cleanLoad(G.demo);
+  else if(G.mode === 'local') load.w = myLoad();
+  else {
+    load[G.playerColor] = myLoad();
+    if(G.mode === 'live' && G.opp && G.opp.loadout) load[G.playerColor === 'w' ? 'b' : 'w'] = cleanLoad(G.opp.loadout);
+  }
+  G.load = load;
+}
+function reskin(){
+  if(!G) return;
+  for(const el of G.pieces.values()){
+    [...el.classList].forEach(c => { if(c.startsWith('sk-')) el.classList.remove(c); });
+    const sk = skinCls(el.dataset.color).trim();
+    if(sk) el.classList.add(sk);
+  }
+}
+/* A live opponent's skin and kills arrive a moment after the board does. */
+function fetchOppLoadout(){
+  if(!G || G.mode !== 'live' || !G.opp || !G.opp.id || G.opp.loadout !== undefined) return;
+  if(typeof Backend.loadoutOf !== 'function') return;
+  const g = G;
+  Backend.loadoutOf(g.opp.id).then(l=>{
+    if(G !== g || g.over) return;
+    g.opp.loadout = l || null;
+    setLoadouts(); reskin(); saveGame();
+  }).catch(e => console.warn('opponent loadout unavailable', e));
+}
+function paintDemoBar(){
+  const bar = $('#demo-bar'), d = G && G.demo;
+  bar.classList.toggle('on', !!d);
+  if(d) bar.innerHTML = `${MOVES[d.move].icon} <b>TRYING: ${esc(MOVES[d.move].name).toUpperCase()}</b> · every white piece kills with it. Both sides are yours to move. Tap Menu to go back to the Trophy Hall.`;
+}
+
+/* ---- referee tickets for bot games ---- */
+let TICKETS_OFF = false;   // the server predates 010: gc_apply_result is the only way in
+function openBotTicket(){
+  if(!G || G.mode !== 'bot' || !ONLINE || TICKETS_OFF || G.botGame) return;
+  if(typeof Backend.botStart !== 'function') return;
+  const g = G;
+  (async ()=>{
+    for(let i = 0; i < 4 && G === g && !g.over && !g.botGame; i++){
+      try{
+        const id = await Backend.botStart(g.opp.level|0, g.playerColor);
+        if(!id){ TICKETS_OFF = true; return; }
+        if(G === g && !g.over){ g.botGame = id; saveGame(); }
+        return;
+      }catch(e){
+        console.warn('could not open a referee ticket, try', i + 1, e && e.message);
+        await wait(2500 * (i + 1));
+      }
+    }
+  })();
+}
+/* A bot game's result goes to the referee when the game holds a ticket, and
+   through the old door otherwise: a server without 010, a game resumed from
+   before it, or a ticket that never opened. Only a ticket pays a King's Head
+   and counts for the Monthly War. "wait" means the game finished sooner than
+   the server believes a game can; it says how long, and we ask again. */
+async function recordBotResult(score, kills, weapon){
+  if(G.botGame && typeof Backend.botFinish === 'function'){
+    for(let i = 0; i < 3; i++){
+      const r = await Backend.botFinish({game:G.botGame, score, kills, weapon,
+                                         plies:(G.log || []).length, moves:(G.log || []).join(' ')});
+      if(r && r.ok){
+        if(typeof r.heads === 'number') P.heads = r.heads;
+        return {rating:r.rating, games:r.games, wins:r.wins, losses:r.losses, draws:r.draws,
+                kills:r.kills, bestLeague:r.best_league, delta:r.delta|0,
+                ticket:true, rated:r.rated !== false, note:r.reason || null};
+      }
+      if(!r || r.reason !== 'wait') break;          // no ticket after all
+      toast('Recording the result…');
+      await wait(Math.min(60, (r.wait|0) + 1) * 1000);
+    }
+  }
+  return Backend.applyResult({score, oppRating:G.opp.rating, kills, oppName:G.opp.name, weapon});
+}
+/* The King's Head line on the game-over card. A ticket answers with the new
+   balance; a live match does not, so that one is re-read from the server. */
+async function showHeadResult(res, won, nuked, before){
+  const el = $('#go-head'), g = G;
+  el.classList.remove('on');
+  if(!HALL_ON || !res) return;
+  if(res.ticket && !res.rated){
+    el.textContent = res.note === 'limit'
+      ? 'Not rated: you have reached the limit of rated bot games for now. Try again later.'
+      : 'Not rated: that game was over too soon to count.';
+    el.classList.add('on');
+    return;
+  }
+  if(!won) return;
+  if(!res.ticket){
+    if(g.mode !== 'live') return;                   // the old door pays no head
+    await refreshLocker();
+    if(G !== g) return;
+  }
+  const got = (P.heads|0) - before;
+  if(got > 0) el.innerHTML = `${KH} <b>+${got} King's Head</b> · you hold ${P.heads|0}`;
+  else if(nuked) el.textContent = "No King's Head: a nuke leaves nothing to keep.";
+  else return;
+  el.classList.add('on');
+  renderHeads();
+}
+
+async function refreshLocker(){
+  if(!ONLINE || typeof Backend.locker !== 'function') return false;
+  let l = null;
+  try{ l = await Backend.locker(); }
+  catch(e){ console.warn('locker unavailable', e); return HALL_ON; }   // keep what we had
+  if(!l){ HALL_ON = false; renderHeads(); return false; }             // a server without 010
+  HALL_ON = true;
+  P.heads = l.heads|0;
+  P.items = Array.isArray(l.items) ? l.items : [];
+  P.loadout = cleanLoad(l.loadout);
+  SHOP = {};
+  (Array.isArray(l.shop) ? l.shop : []).forEach(i => { SHOP[i.id] = i.price|0; });
+  renderHeads();
+  return true;
+}
+function renderHeads(){
+  const hh = $('#home-heads');
+  $('#btn-hall').hidden = !HALL_ON;
+  hh.hidden = !HALL_ON;
+  if(!HALL_ON) return;
+  const n = P.heads|0;
+  hh.innerHTML = ` · ${KH} ${n}`;
+  hh.title = "King's Heads: one for every rated win. Tap to spend them.";
+  $('#hall-teaser').textContent = n > 0
+    ? `You hold ${n} King's Head${n === 1 ? '' : 's'}. Spend them on army skins, finishing moves and weapons.`
+    : "Win a rated game and keep the king's head. Spend heads on army skins, finishing moves and weapons.";
+  if($('#scr-hall').classList.contains('on')) renderHall();
+}
+function openHall(){
+  showScreen('#scr-hall');
+  renderHall();
+  refreshLocker().then(renderHall);
+}
+const WPN_BLURB = {
+  nuke:     'Erases the enemy army and ends the match in your favour. Unlimited against bots, one charge against a real opponent.',
+  hellfire: 'Kills every enemy piece in one quadrant of the board, kings excepted. Five bot uses and one live charge.',
+  mortar:   'Three shells level a 3×3. Friendly fire is on. Five bot uses and one live charge.',
+};
+function renderHall(){
+  $('#hall-kh').innerHTML = KH;
+  $('#hall-heads').textContent = P.heads|0;
+  const note = $('#hall-note'), body = $('#hall-body');
+  body.hidden = !HALL_ON;
+  note.textContent = HALL_ON ? ''
+    : ONLINE ? 'The Trophy Hall could not be loaded. Check your connection and try again.'
+             : 'The Trophy Hall needs a connection — you are playing offline.';
+  if(!HALL_ON) return;
+
+  const own = new Set(P.items || []), load = myLoad(), heads = P.heads|0;
+  const buyBtn = (id, price) => heads < price
+    ? `<button class="hbtn" disabled>${price - heads} MORE TO GO</button>`
+    : `<button class="hbtn" data-hbuy="${id}">BUY · ${price}</button>`;
+
+  const skinCard = (id, sk) => {
+    const owned = !id || own.has(id), on = (load.skin || '') === id, price = id ? priceOf(id) : 0;
+    return `<div class="hcard${owned ? ' own' : ''}${on ? ' on' : ''}">
+      <div class="hc-top"><span class="hc-pv">${piecePreview('n','w',id)}${piecePreview('q','b',id)}</span>
+        <span><div class="hc-nm">${sk.name}</div><div class="hc-pr">${!id ? 'STANDARD ISSUE' : owned ? 'OWNED' : KH + ' ' + price}</div></span></div>
+      <div class="hc-d">${sk.d}</div>
+      <div class="hc-btns">${on ? '<button class="hbtn eq" disabled>✔ EQUIPPED</button>'
+        : owned ? `<button class="hbtn" data-hskin="${id}">EQUIP</button>` : buyBtn(id, price)}</div></div>`;
+  };
+  $('#hall-skins').innerHTML =
+    skinCard('', {name:'Bone &amp; Obsidian', d:'The set every soldier is issued. It has seen things.'})
+    + Object.keys(SKINS).filter(id => onSale(id) || own.has(id)).map(id => skinCard(id, SKINS[id])).join('');
+
+  $('#hall-moves').innerHTML = Object.keys(MOVES).filter(id => onSale(id) || own.has(id)).map(id=>{
+    const m = MOVES[id], owned = own.has(id), price = priceOf(id);
+    const users = PIECE_KEYS.filter(k => load.kills[k] === id).map(k => NAME[k].toUpperCase());
+    return `<div class="hcard${owned ? ' own' : ''}">
+      <div class="hc-top"><span class="hc-ic">${m.icon}</span><span><div class="hc-nm">${m.name}</div>
+        <div class="hc-pr">${!owned ? KH + ' ' + price : users.length ? 'ON: ' + users.join(', ') : 'OWNED · NOT ASSIGNED'}</div></span></div>
+      <div class="hc-d">${m.d}</div>
+      <div class="hc-btns">${owned ? '' : buyBtn(id, price)}<button class="hbtn alt" data-htry="${id}">▶ TRY IT</button></div></div>`;
+  }).join('');
+
+  const mine = Object.keys(MOVES).filter(id => own.has(id));
+  $('#hall-load-sub').textContent = mine.length
+    ? 'Choose the kill for each of your pieces. It applies from your next game.'
+    : 'Buy a finishing move and you can hand it to any of your pieces here.';
+  $('#hall-load').innerHTML = !mine.length ? '' : PIECE_KEYS.map(k =>
+    `<div class="load-row">${piecePreview(k,'w',load.skin)}<span class="nm">${NAME[k]}</span>
+       <select data-hkill="${k}" aria-label="${NAME[k]} finishing move"><option value="">${DEFAULT_MOVE[k]} (standard)</option>${
+         mine.map(id => `<option value="${id}"${load.kills[k] === id ? ' selected' : ''}>${MOVES[id].icon} ${MOVES[id].name}</option>`).join('')
+       }</select></div>`).join('');
+
+  /* Weapons stay off the iOS app altogether (see IOS_APP). */
+  $('#hall-wpn-wrap').hidden = IOS_APP;
+  if(!IOS_APP) $('#hall-weapons').innerHTML = ['mortar', 'hellfire', 'nuke'].filter(onSale).map(k=>{
+    const pr = PRODUCTS[k], price = priceOf(k);
+    const a = k === 'nuke' ? {charges:P.nukes|0, unlocked:!!P.nukeUnlocked} : arm(k);
+    const have = !a.unlocked ? ''
+      : k === 'nuke' ? ` <b>You hold ${a.charges} live charge${a.charges === 1 ? '' : 's'}.</b>`
+      : ` <b>You hold ${a.botUses} bot use${a.botUses === 1 ? '' : 's'} and ${a.charges} live charge${a.charges === 1 ? '' : 's'}.</b>`;
+    return `<div class="hcard">
+      <div class="hc-top"><span class="hc-ic">${pr.icon}</span><span><div class="hc-nm">${pr.name}</div>
+        <div class="hc-pr">${KH} ${price} <span style="color:var(--dim);font-weight:normal">· or $${pr.price}</span></div></span></div>
+      <div class="hc-d">${WPN_BLURB[k]}${have}</div>
+      <div class="hc-btns">${buyBtn(k, price)}</div></div>`;
+  }).join('');
+}
+const BUY_FAIL = {
+  heads: "You do not hold enough King's Heads for that.",
+  owned: 'You already own that.',
+  price: 'The price changed. Nothing was spent — have another look.',
+  unknown: 'That is not for sale right now.',
+};
+async function hallBuy(id, btn){
+  const it = SKINS[id] || MOVES[id] || PRODUCTS[id], price = priceOf(id), weapon = !!PRODUCTS[id];
+  if(!it || typeof Backend.shopBuy !== 'function') return;
+  sfx.ui();
+  if(!await confirmDialog(`Buy ${it.name}?`,
+       `It costs ${price} King's Heads. You hold ${P.heads|0}.`
+       + (weapon ? ' Same weapon the Black Market sells.' : ' It is yours for good.'), `PAY ${price}`)) return;
+  btn.disabled = true;
+  let done = false;
+  try{
+    const r = await Backend.shopBuy(id, price);
+    if(r && typeof r.heads === 'number') P.heads = r.heads;
+    done = !!(r && r.ok);
+    if(!done) toast(BUY_FAIL[r && r.reason] || 'That purchase did not go through. Nothing was spent.');
+  }catch(e){
+    console.error('heads purchase failed', e);
+    toast('That purchase did not go through. Nothing was spent.');
+  }
+  await refreshLocker();                       // the server's word on balance and trophies
+  if(done){
+    sfx.promote();
+    if(weapon){
+      try{
+        const e = await Backend.entitlements();
+        Object.assign(P, {nukes:e.nukes, nukesUsed:e.nukesUsed, nukeUnlocked:e.unlocked, arsenal:e.arsenal});
+      }catch(e){ console.warn('balance re-read failed', e); }
+      updateNukeUI(); refreshStore();
+      toast(`${it.icon} ${it.name} added to your arsenal.`);
+    } else if(SKINS[id]){
+      await hallEquip({skin:id});              // a new skin goes straight on
+      toast(`${it.name} is yours, and on.`);
+    } else {
+      toast(`${it.icon} ${it.name} is yours. Now choose who kills with it.`);
+    }
+  }
+  saveProfile();
+  refreshHome();
+  renderHall();
+  if(done && MOVES[id]){ const row = $('#hall-load'); if(row && row.scrollIntoView) row.scrollIntoView({behavior:'smooth', block:'center'}); }
+}
+async function hallEquip(patch){
+  if(typeof Backend.setLoadout !== 'function') return;
+  const next = Object.assign(myLoad(), patch);
+  try{ P.loadout = cleanLoad(await Backend.setLoadout({skin: next.skin || null, kills: next.kills || {}})); }
+  catch(e){ console.error('could not save the loadout', e); toast('Could not save that. Try again.'); }
+  renderHall();
+}
+/* "Try it": a couch game on a board set up for slaughter, where every white
+   piece kills with the move on show. Nothing is rated, saved or spent. */
+const DEMO_FEN = '4k3/8/7b/8/8/npnp1p1p/P1P1PnP1/RNBQKBNR w - - 0 1';
+function hallTry(id){
+  if(!MOVES[id]) return;
+  const kills = {};
+  PIECE_KEYS.forEach(k => { kills[k] = id; });
+  startGame({mode:'local', fen:DEMO_FEN, demo:{skin: myLoad().skin, kills, move:id}});
+}
+function announceHeads(){
+  if(!HALL_ON) return;
+  anncPush({id:'kings-heads-1', icon:'👑',
+    html:"<b>NEW: KING'S HEADS.</b> Win a rated game and you keep the head of the king you beat. "
+       + 'Spend heads in the <b>Trophy Hall</b> on army skins, new finishing moves like the crossbow and the chainsaw, and weapons.',
+    cta:'Open the Trophy Hall ›', go:openHall});
 }
 
 /* ---------------- announcements ----------------
@@ -4364,6 +5246,24 @@ $('#btn-stats').onclick = ()=>{ sfx.ui(); refreshStats(); showScreen('#scr-stats
 $('#btn-stats-back').onclick = ()=>{ sfx.ui(); showScreen('#scr-home'); };
 $('#btn-board').onclick = ()=>{ sfx.ui(); showScreen('#scr-board'); setBoardTab(LB_TAB); };
 $('#btn-board-back').onclick = ()=>{ sfx.ui(); showScreen('#scr-home'); };
+$('#btn-hall').onclick = ()=>{ sfx.ui(); openHall(); };
+$('#btn-hall-back').onclick = ()=>{ sfx.ui(); showScreen('#scr-home'); refreshHome(); };
+$('#home-heads').onclick = ()=>{ sfx.ui(); openHall(); };
+$('#scr-hall').addEventListener('click', e=>{
+  const b = e.target.closest('button');
+  if(!b || b.disabled) return;
+  if(b.dataset.hbuy) hallBuy(b.dataset.hbuy, b);
+  else if(b.dataset.hskin !== undefined){ sfx.select(); hallEquip({skin: b.dataset.hskin || null}); }
+  else if(b.dataset.htry){ sfx.ui(); hallTry(b.dataset.htry); }
+});
+$('#scr-hall').addEventListener('change', e=>{
+  const sel = e.target.closest('select[data-hkill]');
+  if(!sel) return;
+  const kills = {...myLoad().kills};
+  if(sel.value) kills[sel.dataset.hkill] = sel.value; else delete kills[sel.dataset.hkill];
+  sfx.select();
+  hallEquip({kills});
+});
 $$('#lb-tabs .lb-tab').forEach(b => b.onclick = ()=>{ sfx.ui(); setBoardTab(b.dataset.tab); });
 $('#war-card').onclick = ()=>{ sfx.ui(); openWarBoard(); };
 $('#wpn-row').onclick = e=>{ if(e.target.closest('.wpn-tile')) $('#btn-store').click(); };
@@ -5424,7 +6324,8 @@ function confirmDialog(title, msg, yesLabel='CONFIRM'){
 $('#btn-quit').onclick = async ()=>{
   sfx.ui();
   const live = !!(G && !G.over && G.mode==='live' && G.matchId);
-  if(G && !G.over && !await confirmDialog('Leave this game?',
+  const demo = !!(G && G.demo);            // nothing is at stake in a Trophy Hall try-out
+  if(G && !G.over && !demo && !await confirmDialog('Leave this game?',
       live ? 'You\'ll resign this match. There\'s a real person on the other side of the board, so it counts as a rated loss.'
            : 'You\'ll forfeit this match and return to the menu. This can\'t be undone.', 'LEAVE')) return;
   /* Walking away from a live match without telling anyone would leave the
@@ -5444,6 +6345,7 @@ $('#btn-quit').onclick = async ()=>{
   stopRelay();
   cancelDrag(); gameToken++; G && (G.over=true); clearSavedGame();
   updateNukeUI();
+  if(demo) return openHall();
   showScreen('#scr-home'); refreshHome();
 };
 $('#btn-resign').onclick = async ()=>{
@@ -5577,6 +6479,10 @@ if(typeof Chess === 'undefined'){
     updateNukeUI();
     startPresence();                          // "Warriors on the battlefield" on the home page
     refreshWar().then(announceWar);           // the Monthly War card, then the news of it
+    refreshLocker().then(()=>{                // King's Heads: balance, trophies, what is equipped
+      if(G && !G.over){ setLoadouts(); reskin(); }   // a resumed game was dressed from the cache
+      announceHeads();
+    });
     announcePrizes();                         // "you won" for a prize paid since the last visit
     if(!P.username) openIdentity(true);       // no handle yet — required before play
     if(!ONLINE) toast('Offline — playing locally. Progress won\'t sync.');
