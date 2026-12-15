@@ -372,6 +372,7 @@
   #sky{position:absolute; inset:0; z-index:7; pointer-events:none; background:#05060c; opacity:0;}   /* Wrath of God: the light goes */
   #banner{position:absolute; inset:0; z-index:8; display:none; align-items:center; justify-content:center; pointer-events:none;}
   #banner.on{display:flex;}
+  #banner.fade .btxt{opacity:0; transition:opacity .45s;}
   #banner .btxt{font-size:58px; font-weight:900; letter-spacing:6px; color:var(--blood2);
     text-shadow:0 0 24px rgba(217,38,50,.8), 0 4px 0 #4a060b; transform:rotate(-6deg); animation:slam .35s cubic-bezier(.2,2.4,.4,1);}
   @keyframes slam{0%{transform:scale(3.4) rotate(-6deg); opacity:0}100%{transform:scale(1) rotate(-6deg); opacity:1}}
@@ -1728,9 +1729,12 @@ const SKINS = {
                 w:['#6f9d1c','#d8ff6a','#f4ffc2','#b9ef3a','#5c8a12','#a4d82c','#16260a'],
                 b:['#06140a','#1d4a22','#2c6b2f','#123016','#040d06','#1a3d1d','#9dff5a'],
                 glow:{w:'rgba(190,255,60,.55)', b:'rgba(120,255,70,.5)'}},
-  skin_chrome: {name:'Chrome',      price:100, d:'Polished steel. Blood wipes right off.',
-                w:['#8d949b','#e9eef2','#ffffff','#c5ccd3','#7b838b','#b4bcc4','#15191d'],
-                b:['#0c0e11','#3a4149','#555e68','#23282e','#090b0d','#2d3339','#c9d3dc']},
+  /* The id is still skin_chrome: it was the Chrome skin until 2026-12-15, and
+     whoever bought that owns this. Only the name and the look changed. */
+  skin_chrome: {name:'Halo',        price:100, d:'Sky blue and lit from within. They look like angels. They are not.',
+                w:['#3f9fe6','#aadcff','#f0f9ff','#7cc8ff','#2f8bd6','#62b8f7','#08263f'],
+                b:['#070d18','#22344f','#35527a','#152236','#04080f','#1e3350','#8fd8ff'],
+                glow:{w:'rgba(150,215,255,.75)', b:'rgba(95,190,255,.8)'}},
   skin_gold:   {name:'Blood Gold',  price:150, d:'Solid gold against dried blood. Paid for in kings.',
                 w:['#9a6a12','#f6d77a','#fff3c4','#e8b93e','#8a5a0c','#d6a02c','#2a1703'],
                 b:['#1a0406','#5e1016','#7d1a20','#36090d','#120304','#4a0d12','#f0c050']},
@@ -1739,9 +1743,10 @@ const SKINS = {
                 b:['#0a0605','#2a1410','#3d1c14','#170b08','#070403','#24110d','#ff6a1a'],
                 glow:{w:'rgba(255,140,30,.7)', b:'rgba(255,90,20,.65)'}},
   skin_wraith: {name:'Wraith',      price:250, d:'The ghosts of every piece you ever lost, back for more.',
-                w:['#7fd9d2','#dffff9','#ffffff','#b6f2ea','#6cc4bd','#a5e8e0','#0c3a3a'],
-                b:['#12081f','#3b1d6b','#53309a','#241144','#0d0617','#2f1857','#c9a6ff'],
-                glow:{w:'rgba(120,255,240,.7)', b:'rgba(170,110,255,.7)'}, alpha:.84},
+                /* vivid violet since 2026-12-15 (it was teal): a white-hot core in a purple blade */
+                w:['#7a1fd6','#cf96ff','#f8eeff','#a64dff','#6a14c4','#9638f2','#22064a'],
+                b:['#0f0420','#4a1596','#7228d8','#2a0a5c','#0a0216','#3c1180','#d7a2ff'],
+                glow:{w:'rgba(185,70,255,.9)', b:'rgba(165,60,255,.85)'}, alpha:.9},
 };
 /* Finishing moves. `verb` is what the kill feed says happened. The animation
    for each lives in XKILLS, next to the six the pieces are born with. */
@@ -1753,7 +1758,7 @@ const MOVES = {
   kill_saw:      {name:'Chainsaw',      icon:'🪚', price:200, verb:'SAWED IN HALF', d:'Up close, loud, and straight down the middle.'},
   kill_smite:    {name:'Wrath of God',  icon:'⚡', price:250, verb:'SMITTEN',      d:'Lightning from a clear sky. The heavens pick a side.'},
 };
-const HEAD_PRICE = {mortar:150, hellfire:400, nuke:1000};   // ten heads per dollar of list price
+const HEAD_PRICE = {mortar:75, hellfire:200, nuke:500};     // five heads per dollar of list price (backend/023; the server's list wins)
 const DEFAULT_MOVE = {p:'Trench Dagger', n:'War Steed', b:'Machine Gun', r:'Rocket Launcher',
                       q:"Executioner's Blade", k:'Flintlock Pistol'};
 const PIECE_KEYS = ['p', 'n', 'b', 'r', 'q', 'k'];
@@ -4719,7 +4724,7 @@ function startGame(opts){
   $$('.reaper').forEach(e => e.remove());      // Death, mid-walk in the game before this one
   $('#killfeed').innerHTML = '';
   $('#kill-count').firstChild.textContent = '0';
-  $('#banner').classList.remove('on');
+  clearTimeout(bannerT); $('#banner').classList.remove('on', 'fade');
   $$('.morgue').forEach(m=>m.innerHTML='');
 
   paintGameChrome();
@@ -4776,7 +4781,7 @@ function restoreGame(s){
   FX.parts.length = 0;
   $('#sky').style.opacity = 0;
   $$('.reaper').forEach(e => e.remove());      // Death, mid-walk in the game before this one
-  $('#banner').classList.remove('on');
+  clearTimeout(bannerT); $('#banner').classList.remove('on', 'fade');
   // restore the visible tallies from the saved match
   $('#killfeed').innerHTML = s.feed || '';
   $('#kill-count').firstChild.textContent = String(s.kills || 0);
@@ -4815,11 +4820,19 @@ function restoreGame(s){
   return true;
 }
 
-function banner(txt){
+/* `ms`: the banner comes down again after that long (a strike's verdict).
+   Without it the banner stays up, which is what the end of a game wants. */
+let bannerT = null;
+function banner(txt, ms){
   const b = $('#banner'), t = $('#banner .btxt');
+  clearTimeout(bannerT); bannerT = null;
   t.textContent = txt;
-  b.classList.remove('on'); void t.offsetWidth;   // restart the slam when a banner replaces another
+  b.classList.remove('on', 'fade'); void t.offsetWidth;   // restart the slam when a banner replaces another
   b.classList.add('on');
+  if(ms) bannerT = setTimeout(()=>{
+    b.classList.add('fade');                     // half a second of fading, inside the time asked for
+    bannerT = setTimeout(()=>{ bannerT = null; b.classList.remove('on', 'fade'); }, 460);
+  }, Math.max(0, ms - 460));
 }
 
 /* =====================================================================
@@ -5129,7 +5142,7 @@ async function strikeFX(product, target, victims, striker, remote){
   await wait(200);
   FX.shake = Math.max(FX.shake, 10);
   const own = victims.filter(v => v.color === striker).length;
-  banner(victims.length ? (product === 'hellfire' ? 'SCORCHED' : 'DIRECT HIT') : 'MISSED');
+  banner(victims.length ? (product === 'hellfire' ? 'SCORCHED' : 'DIRECT HIT') : 'MISSED', 5000);   // the game goes on under it
   feed(victims.length
     ? `${pr.icon} <b>${victims.length} dead.</b>${own ? ` ${own} by friendly fire.` : ''}`
     : `${pr.icon} <b>Nothing there.</b> An expensive hole in the ground.`, true);
