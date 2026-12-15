@@ -632,6 +632,36 @@
   .prof-stats span{font-size:10px; letter-spacing:1.5px; color:var(--dim); margin-top:2px;}
   .prof-actions{display:flex; gap:10px; justify-content:center; flex-wrap:wrap;}
 
+  /* ---------- MESSAGE BOARD + CHALLENGES (backend/018) ---------- */
+  #btn-chat[hidden]{display:none;}               /* .mbtn's display:flex would beat the attribute */
+  .chat-wrap{max-width:620px; margin:0 auto;}
+  .chat-rules{color:var(--dim); font-size:12px; font-style:italic; text-align:center; margin:4px 6px 12px;}
+  .chat-list{background:var(--panel); border:1px solid #382630; border-radius:12px; padding:8px 10px; height:min(58vh,520px); overflow-y:auto; display:flex; flex-direction:column; gap:2px;}
+  .chat-empty{color:var(--dim); font-style:italic; font-size:13.5px; text-align:center; margin:auto 0;}
+  .chat-msg{display:flex; gap:9px; align-items:flex-start; padding:6px 2px; border-bottom:1px solid #2e2028;}
+  .chat-msg:last-child{border-bottom:none;}
+  .chat-av{font-size:22px; width:28px; text-align:center; flex:none; line-height:1.2; overflow:hidden; white-space:nowrap;}
+  .chat-main{flex:1; min-width:0;}
+  .chat-head{display:flex; align-items:baseline; gap:6px; flex-wrap:wrap; font-size:13px;}
+  .chat-name{font-family:inherit; font-size:13.5px; font-weight:bold; color:var(--bone); background:none; border:none; padding:0; cursor:pointer; max-width:100%; overflow-wrap:anywhere; text-align:left;}
+  button.chat-name:hover{color:var(--blood2); text-decoration:underline;}
+  .chat-name.me{color:var(--gold); cursor:default;}
+  .chat-rt{color:var(--dim); font-size:12px;}
+  .chat-age{color:var(--dim); font-size:11.5px; margin-left:auto;}
+  .chat-body{color:var(--ink); font-size:14.5px; line-height:1.4; margin-top:2px; white-space:pre-wrap; overflow-wrap:anywhere; word-break:break-word;}
+  .chat-msg.mine .chat-body{color:#f1e4d0;}
+  .chat-row{display:flex; align-items:center; gap:8px; margin-top:10px; background:var(--panel); border:1px solid #46303a; border-radius:12px; padding:8px 8px 8px 12px;}
+  .chat-row input{flex:1; min-width:0; background:none; border:none; outline:none; color:var(--ink); font-family:inherit; font-size:16px;}
+  .chat-cnt{color:var(--dim); font-size:11.5px; flex:none; font-variant-numeric:tabular-nums;}
+  .chat-row .fr-btn{flex:none;}
+  .fr-sec-h.rsent{display:none;}
+  .fr-sec-h.rsent.on{display:flex;}
+  .chal-sel{display:block; margin:12px auto 16px; font-family:inherit; font-size:16px; padding:9px 12px; border-radius:10px; border:1px solid #46303a; background:var(--panel2); color:var(--ink); max-width:100%;}
+  .chal-count{font-size:44px; font-weight:bold; color:var(--gold); margin:8px 0 4px; font-variant-numeric:tabular-nums;}
+  #chi-who b{color:var(--bone);}
+  #chi-bot[hidden], #chal-pick[hidden], #chal-wait[hidden]{display:none;}
+  #go-friend{margin-top:12px; font-size:15px;}
+
   /* toasts */
   #toasts{position:fixed; left:0; right:0; bottom:22px; z-index:120; display:flex; flex-direction:column; align-items:center; gap:8px; pointer-events:none;}
   .toast{background:linear-gradient(180deg,#2b1d24,#1c1015); border:1px solid #5a2630; color:var(--ink); font-size:14px; padding:11px 18px; border-radius:10px; box-shadow:0 8px 26px rgba(0,0,0,.6); max-width:90%; text-align:center; animation:toastIn .25s;}
@@ -711,6 +741,7 @@
     <button class="mbtn" id="btn-stats"><span class="ic">🏆</span><span><b>Career &amp; Leagues</b><span class="d">Your rating, league ladder, and body count.</span></span></button>
     <button class="mbtn" id="btn-board"><span class="ic">🏅</span><span><b>Leaderboard</b><span class="d" id="board-teaser">The deadliest players on GoreChess, ranked by rating.</span></span></button>
     <button class="mbtn" id="btn-friends"><span class="ic">👥</span><span><b>Friends</b><span class="d">Add allies, answer requests, challenge them.</span></span><span class="mbtn-badge" id="friends-badge"></span></button>
+    <button class="mbtn" id="btn-chat" hidden><span class="ic">💬</span><span><b>Message Board</b><span class="d">Call someone out. Every message burns after one hour.</span></span></button>
     <button class="mbtn" id="btn-store"><span class="ic">☢️</span><span><b>Black Market</b><span class="d" id="store-teaser">Tactical nuke — $100. One shot, instant win, any match.</span></span></button>
     <button id="home-secure">🔒 Secure your account — it only exists in this browser</button>
   </div>
@@ -856,6 +887,24 @@
     <div id="fr-requests" class="fr-list"></div>
     <div class="fr-sec-h">YOUR ALLIES</div>
     <div id="fr-friends" class="fr-list"></div>
+    <!-- real friends only (backend/018): the demo network has no use for it -->
+    <div class="fr-sec-h rsent" id="fr-sent-h">REQUESTS YOU SENT</div>
+    <div id="fr-sent" class="fr-list"></div>
+  </div>
+</div>
+
+<!-- ================= MESSAGE BOARD (backend/018, website only: BOARD_ON) ================= -->
+<div class="scr" id="scr-chat">
+  <div class="center" style="margin-top:10px"><button class="sbtn" id="btn-chat-back">← Menu</button></div>
+  <div class="chat-wrap">
+    <div class="stats-head" style="margin:14px 0 2px"><div class="big-r" style="font-size:32px">💬 Message Board</div></div>
+    <div class="chat-rules">No rules, no reports, no bans. Every message is deleted one hour after it is posted. Adults only.</div>
+    <div class="chat-list" id="chat-list"><div class="chat-empty" id="chat-empty" hidden>Nothing here. Say something.</div></div>
+    <div class="chat-row">
+      <input id="chat-input" type="text" maxlength="280" autocomplete="off" placeholder="Say something…" enterkeyhint="send" spellcheck="true">
+      <span class="chat-cnt" id="chat-cnt">0/280</span>
+      <button class="fr-btn add" id="chat-send">SEND</button>
+    </div>
   </div>
 </div>
 
@@ -954,6 +1003,7 @@
       <button class="sbtn" id="go-menu" style="font-size:16px">Main Menu</button>
     </div>
     <button class="sbtn" id="go-gift" style="display:none"></button>
+    <button class="sbtn" id="go-friend" style="display:none"></button>
   </div>
 </div>
 
@@ -1092,6 +1142,41 @@
   </div>
 </div>
 
+<!-- Challenging an ally (backend/018). No [data-close] on purpose: while it
+     waits, a poll is running that only its own buttons may stop, and a
+     challenge hidden behind a backdrop click would still be live. -->
+<div class="overlay" id="ov-chal">
+  <div class="modal">
+    <h2 id="chal-title">⚔️ CHALLENGE</h2>
+    <div id="chal-pick">
+      <p class="sub">They get 60 seconds to answer.</p>
+      <select id="chal-tc" class="chal-sel" aria-label="Clock"></select>
+      <button class="go" id="chal-send">SEND</button><br>
+      <button class="linkish" id="chal-cancel">cancel</button>
+    </div>
+    <div id="chal-wait" hidden>
+      <p class="sub" id="chal-status"></p>
+      <div class="chal-count" id="chal-count">60</div>
+      <button class="linkish" id="chal-withdraw">withdraw</button>
+    </div>
+  </div>
+</div>
+
+<!-- An ally's challenge arriving. A decision, like #ov-invite: not
+     dismissible by backdrop or Escape, it closes itself when the 60 seconds
+     are up. -->
+<div class="overlay" id="ov-chal-in">
+  <div class="modal">
+    <h2>⚔️ CHALLENGE</h2>
+    <div class="acct-state" id="chi-who"></div>
+    <div class="go-btns">
+      <button class="go" id="chi-yes">ACCEPT</button>
+      <button class="sbtn" id="chi-no" style="font-size:16px">Decline</button>
+    </div>
+    <div class="nuke-demo" id="chi-bot" hidden>Leaving a bot game costs you nothing.</div>
+  </div>
+</div>
+
 <!-- Gifts (backend/016): opened only by a staff account, from a live match. -->
 <div class="overlay" id="ov-gift">
   <div class="modal">
@@ -1197,6 +1282,39 @@ const POOL = [
 ===================================================================== */
 const IOS_APP = window.Capacitor?.getPlatform?.() === 'ios';
 const IOS_TXT = (web, ios) => IOS_APP ? ios : web;
+/* The Android build is a Trusted Web Activity. No test for "inside the
+   Google Play app" is right at once and both ways: the Digital Goods API
+   also exists in ordinary Chrome for Android (it only ANSWERS inside the
+   app), and the android-app:// referrer is there on the first load only and
+   names whichever app opened the page. So: our own package as the referrer,
+   or the mark an earlier load left, says yes straight away; otherwise
+   boardGate() asks playBillingService(), the test the store itself uses.
+   The mark lives in Chrome's storage, which the app shares with the browser
+   on that phone: hiding the board in both is the safe mistake. */
+const PLAY_MARK = 'gc_play_app';
+let IN_PLAY_APP = /^android-app:\/\/com\.spindola\.gorechess(\/|$)/.test(document.referrer || '')
+               || (()=>{ try{ return localStorage.getItem(PLAY_MARK) === '1'; }catch(e){ return false; } })();
+/* The message board (backend/018) is unmoderated by the owner's choice: no
+   word filter, no reports, no bans, and every message is deleted after an
+   hour. Both app stores require reporting, blocking and moderation for
+   user-written content, so the board exists on the website only. Real
+   friends and challenges are NOT gated by this. */
+let BOARD_ON = false;            // boardGate() decides, before the board's tile can show
+async function boardGate(){
+  if(IOS_APP) return;
+  if(!IN_PLAY_APP && typeof window.getDigitalGoodsService === 'function'){
+    /* No answer in five seconds: hidden for this visit, which is the safe side. */
+    const svc = await Promise.race([playBillingService(), new Promise(r => setTimeout(()=> r('slow'), 5000))]);
+    if(svc === 'slow') return;
+    if(svc) IN_PLAY_APP = true;
+  }
+  if(IN_PLAY_APP){ try{ localStorage.setItem(PLAY_MARK, '1'); }catch(e){} return; }
+  BOARD_ON = true;
+}
+/* True once the server answers gc_social_inbox (set after sign-in). Stays
+   false offline and on a server without 018; then every real-social surface
+   is inert and the demo friends network behaves exactly as it always has. */
+let SOCIAL_ON = false;
 const SUPPORT_EMAIL = 'spindola.software@gmail.com';
 
 /* A thump on every kill and at checkmate. window.Capacitor.Plugins.Haptics
@@ -1437,6 +1555,19 @@ const Local = {
   acceptInvite(){ return Promise.resolve(null); },
   inviteBonus(){ return Promise.resolve(0); },
   leaveArena(){ return Promise.resolve(); },
+  /* Offline there is no board, no friends and nobody to challenge (018).
+     socialInbox's null is what keeps SOCIAL_ON false. */
+  boardRead(){ return Promise.resolve([]); },
+  boardPost(){ return Promise.resolve({ok:false, reason:'offline'}); },
+  friends(){ return Promise.resolve([]); },
+  findPlayers(){ return Promise.resolve([]); },
+  friendRequest(){ return Promise.resolve({ok:false, reason:'offline'}); },
+  friendAnswer(){ return Promise.resolve({ok:false, reason:'offline'}); },
+  friendRemove(){ return Promise.resolve({ok:false, reason:'offline'}); },
+  challenge(){ return Promise.resolve({ok:false, reason:'offline'}); },
+  socialInbox(){ return Promise.resolve(null); },
+  challengeAnswer(){ return Promise.resolve(null); },
+  challengeState(){ return Promise.resolve(null); },
 };
 
 /* =====================================================================
@@ -2408,8 +2539,105 @@ function makeSupabaseBackend(){
         .subscribe();
       return ()=>{ try{ sb.removeChannel(ch); }catch(e){} };
     },
+
+    /* ---- The message board, friends and challenges (backend/018) ----
+       Every player the server names passes through ugcOpp (socialPlayer /
+       pairedOpp below). Errors are thrown like the neighbours'; the callers
+       turn them into a toast. */
+
+    /* Messages newer than `after` (an id), newest first, last hour only. */
+    async boardRead(after){
+      const {data, error} = await sb.rpc('gc_board_read', {p_after: Number(after) || 0});
+      if(error) throw error;
+      return (Array.isArray(data) ? data : []).map(r=>{
+        const o = ugcOpp({id:r.out_player, name:r.out_name, av:r.out_avatar, rating:r.out_rating|0});
+        return {id:Number(r.out_id), player:o.id, name:o.name, av:o.av, rating:o.rating|0,
+                body:String(r.out_body ?? ''), age:r.out_age|0};
+      });
+    },
+    async boardPost(body){
+      const {data, error} = await sb.rpc('gc_board_post', {p_body: body});
+      if(error) throw error;
+      return data || {ok:false};
+    },
+    /* The caller's whole list: state 'friend' | 'sent' | 'incoming'. */
+    async friends(){
+      const {data, error} = await sb.rpc('gc_friends');
+      if(error) throw error;
+      return (Array.isArray(data) ? data : []).map(socialPlayer);
+    },
+    /* Handles matching q (2+ characters); state may also be 'none'. */
+    async findPlayers(q){
+      const {data, error} = await sb.rpc('gc_player_find', {p_q: q});
+      if(error) throw error;
+      return (Array.isArray(data) ? data : []).map(socialPlayer);
+    },
+    async friendRequest(id){
+      const {data, error} = await sb.rpc('gc_friend_request', {p_id: id});
+      if(error) throw error;
+      return data || {ok:false};
+    },
+    async friendAnswer(id, yes){
+      const {data, error} = await sb.rpc('gc_friend_answer', {p_id: id, p_yes: !!yes});
+      if(error) throw error;
+      return data || {ok:false};
+    },
+    /* Unfriend, withdraw my request, or deny theirs: one call for all three. */
+    async friendRemove(id){
+      const {data, error} = await sb.rpc('gc_friend_remove', {p_id: id});
+      if(error) throw error;
+      return data || {ok:false};
+    },
+    async challenge(id, tc){
+      const {data, error} = await sb.rpc('gc_challenge', {p_to: id, p_tc: tcOk(tc)});
+      if(error) throw error;
+      return data || {ok:false};
+    },
+    /* {requests, challenges:[{id, from, name, av, rating, tc, age}]}, or null
+       on a server without 018 — which is how the page knows to stay in demo. */
+    async socialInbox(){
+      const {data, error} = await sb.rpc('gc_social_inbox');
+      if(noSuchRpc(error)) return null;
+      if(error) throw error;
+      if(!data) return null;
+      return {requests: data.requests|0,
+              challenges: (Array.isArray(data.challenges) ? data.challenges : []).map(c=>{
+                const o = ugcOpp({id:c.from, name:c.name, av:c.avatar, rating:c.rating|0});
+                return {id:c.id, from:o.id, name:o.name, av:o.av, rating:o.rating|0,
+                        tc:tcOk(c.tc), age:c.age|0};
+              })};
+    },
+    /* The answer to a challenge. A yes still in time returns the seat, in
+       acceptInvite's shape (no bonus); anything else null. */
+    async challengeAnswer(id, yes, busy){
+      const {data, error} = await sb.rpc('gc_challenge_answer', {p_id: id, p_yes: !!yes, p_busy: !!busy});
+      if(error) throw error;
+      return pairedOpp(Array.isArray(data) ? data[0] : data);
+    },
+    /* The challenger's side: {status, match}, match only once accepted.
+       `cancel` withdraws a challenge that is still pending. */
+    async challengeState(id, cancel){
+      const {data, error} = await sb.rpc('gc_challenge_state', {p_id: id, p_cancel: !!cancel});
+      if(error) throw error;
+      const r = Array.isArray(data) ? data[0] : data;
+      return r && r.out_status ? {status:r.out_status, match:pairedOpp(r)} : null;
+    },
   };
   return B;
+}
+
+/* A player row from gc_friends / gc_player_find (018), made safe to show. */
+function socialPlayer(r){
+  const o = ugcOpp({id:r.out_id, name:r.out_name, av:r.out_avatar, rating:r.out_rating|0});
+  return {id:o.id, name:o.name, av:o.av, rating:o.rating|0, wins:r.out_wins|0,
+          losses:r.out_losses|0, kills:r.out_kills|0, state:r.out_state || 'none'};
+}
+/* A seat in a new match (gc_pair_row's columns), as acceptInvite maps it. */
+function pairedOpp(r){
+  return r && r.out_match_id
+    ? ugcOpp({matchId:r.out_match_id, color:r.out_color, id:r.out_opp_id,
+              name:r.out_opp_name, av:r.out_opp_avatar, rating:r.out_opp_rating|0})
+    : null;
 }
 
 /* every live RPC that ends a match returns the caller's own outcome */
@@ -2463,6 +2691,10 @@ function startPresence(){
     presence.count = n; presence.playing = b;
     renderWarriors();
   };
+  /* Social nudges (018) ride the same socket: "the board moved", "you have a
+     challenge". Only hints that make things feel instant; the server stays
+     the truth and the polls still run. Registered before subscribe. */
+  ch.on('broadcast', {event:'nudge'}, m => onNudge(m && m.payload));
   ch.on('presence', {event:'sync'}, tally)
     .subscribe(status => {
       if(status === 'SUBSCRIBED') presenceSync(true);
@@ -2473,6 +2705,14 @@ function startPresence(){
   /* a match that ends keeps the game screen up, so the "in battle" flag is
      re-checked on a slow tick as well as on every screen change */
   setInterval(()=> presenceSync(), 15000);
+}
+/* Tell other tabs something social happened (see onNudge). Fire and forget. */
+function nudge(p){
+  try{
+    if(!presence || !presence.ch) return;
+    const r = presence.ch.send({type:'broadcast', event:'nudge', payload:p});
+    if(r && r.catch) r.catch(()=>{});
+  }catch(e){}
 }
 /* Re-announce this tab's state when it changed (or `force`, after a join). */
 async function presenceSync(force){
@@ -5078,6 +5318,7 @@ async function endGame(resigned=false, nuked=false){
   $('#go-cause').textContent = cause + ((nuked || G.weaponUsed) ? ' · half points (weapons used)' : '');
   $('#go-kills').textContent = `☠ ${G.kills} pieces executed this game`;
   syncGiftUI(); announceGifts();
+  syncAllyUI(true);                            // "Add <name> as ally" after a real live match (018)
   openOv('#ov-go');
   G.lastOpts = {mode:G.mode, playerColor:G.playerColor, opp:G.opp, tc:G.tc || null};
   if(G.demo) Object.assign(G.lastOpts, {demo:G.demo, fen:DEMO_FEN});
@@ -5165,8 +5406,9 @@ function refreshHome(){
   $('#home-record').textContent = `${P.wins}W ${P.losses}L ${P.draws}D`;
   $('#home-kills').textContent = `${P.kills} kills`;
   const fb = $('#friends-badge');
-  fb.textContent = SOC.incoming.length;
-  fb.classList.toggle('on', SOC.incoming.length > 0);
+  const reqN = realSocial() ? RSOC.requests : SOC.incoming.length;   // real requests (018) or the demo's
+  fb.textContent = reqN;
+  fb.classList.toggle('on', reqN > 0);
   const owned = ['nuke', ...WEAPONS].filter(k => k === 'nuke' ? P.nukeUnlocked : arm(k).unlocked);
   const h = holidayDiscount();
   const sale = h && `${h.name}: ${h.pct}% off today`;
@@ -6014,7 +6256,8 @@ function challengeFriend(u){
 /* keep every open surface in sync after any change */
 function socialChanged(){
   refreshHome();
-  if($('#scr-friends').classList.contains('on')) refreshFriends();
+  /* a late demo timer must not paint sample players over the real list (018) */
+  if($('#scr-friends').classList.contains('on') && !realSocial()) refreshFriends();
   if($('#ov-profile').classList.contains('on') && profileUser) openProfile(profileUser);
 }
 
@@ -6088,6 +6331,642 @@ function socialClick(e){
 $('#scr-friends').addEventListener('click', socialClick);
 $('#ov-profile').addEventListener('click', socialClick);
 
+/* =====================================================================
+   REAL SOCIAL (backend/018) — friends, challenges and the message board.
+   Everything here is inert until SOCIAL_ON (the server answered
+   gc_social_inbox after sign-in). Until then, and offline, the demo network
+   above runs untouched. Real players are keyed by id, never by name, and
+   every name or message goes in with textContent: nothing a player wrote is
+   ever parsed as HTML.
+===================================================================== */
+/* Function declarations, not consts: refreshHome() and the demo's
+   socialChanged() call realSocial(), and they can run before this part of
+   the script has been reached. SOCIAL_ON is tested first so nothing below
+   (RSOC and friends) is touched while it is false. */
+function realSocial(){ return SOCIAL_ON && ONLINE; }
+function boardAllowed(){ return SOCIAL_ON && ONLINE && BOARD_ON; }
+const RSOC = {
+  list: [],               // gc_friends(): everyone with a relation to me
+  byId: new Map(),        // id -> row of `list`
+  seen: new Map(),        // id -> the best-known copy of any player shown on screen
+  hits: [],               // the last search results
+  requests: 0,            // requests waiting for my answer (home badge)
+  asked: new Set(),       // asked from the game-over card this page, so the button stays gone
+  busy: false,            // one friend action at a time
+};
+const relReal = id => (RSOC.byId.get(id) || {}).state || 'none';
+function rsEl(tag, cls, txt){
+  const e = document.createElement(tag);
+  if(cls) e.className = cls;
+  if(txt != null) e.textContent = txt;
+  return e;
+}
+/* Keep the copy that knows the most: a board message knows no stats. */
+function rsRemember(p){
+  if(!p || !p.id) return p;
+  const old = RSOC.seen.get(p.id);
+  const merged = old ? {...old, ...p, wins: p.wins ?? old.wins, losses: p.losses ?? old.losses, kills: p.kills ?? old.kills} : p;
+  RSOC.seen.set(p.id, merged);
+  return merged;
+}
+/* Posting and adding friends put the handle in front of other players, so a
+   name is required first — the same name prompt the game opens on first run. */
+function needName(){
+  if(P.username) return false;
+  openIdentity(true);
+  return true;
+}
+/* Run fn now, or once at the end of the window if it ran less than ms ago. */
+function rateLimited(fn, ms){
+  let last = 0, t = null;
+  return ()=>{
+    const w = last + ms - Date.now();
+    if(w <= 0){ last = Date.now(); fn(); }
+    else if(!t) t = setTimeout(()=>{ t = null; last = Date.now(); fn(); }, w);
+  };
+}
+
+/* ---- the friends list ---- */
+async function loadAllies(){
+  const rows = await Backend.friends();
+  RSOC.list = (rows || []).filter(p => p && p.id && !isBlocked(p.id));
+  RSOC.byId = new Map(RSOC.list.map(p => [p.id, p]));
+  RSOC.list.forEach(rsRemember);
+  return RSOC.list;
+}
+const refreshAllies = ()=> loadAllies().then(realSocialChanged).catch(e => console.warn('friends read failed', e));
+
+/* keep every open real surface in sync after any change */
+function realSocialChanged(){
+  if(!realSocial()) return;
+  refreshHome();
+  if($('#scr-friends').classList.contains('on')) renderAllies();
+  const shown = $('#prof-body [data-real-prof]');
+  if(shown && $('#ov-profile').classList.contains('on')){
+    const p = RSOC.seen.get(shown.dataset.realProf);
+    if(p) openRealProfile(p);
+  }
+  if($('#ov-go').classList.contains('on')) syncAllyUI();
+}
+
+function showDemoFriends(){
+  $('#scr-friends .fr-note').style.display = '';
+  $('#fr-sent-h').classList.remove('on');
+  $('#fr-sent').replaceChildren();
+}
+
+function allyCard(p){
+  p = rsRemember(p);
+  const card = rsEl('div', 'fr-card');
+  card.dataset.id = p.id;
+  const lg = npcLeague(p.rating|0);
+  const info = rsEl('div', 'fr-info');
+  info.append(rsEl('div', 'fr-name', p.name),
+    rsEl('div', 'fr-sub', `${lg.icon} ${lg.name} · ${p.rating|0}` + (p.wins != null ? ` · ${p.wins|0}W ${p.losses|0}L` : '')));
+  const acts = rsEl('div', 'fr-actions');
+  const btn = (cls, txt, act)=>{ const b = rsEl('button', 'fr-btn ' + cls, txt); b.dataset.ract = act; b.dataset.id = p.id; return b; };
+  const st = relReal(p.id);
+  if(st === 'friend')        acts.append(btn('ghost', '⚔️ Challenge', 'challenge'));
+  else if(st === 'sent')     acts.append(btn('muted', '⏳ Requested', 'cancel'));
+  else if(st === 'incoming') acts.append(btn('go', '✓ Accept', 'accept'), btn('deny', '✕', 'deny'));
+  else                       acts.append(btn('add', '➕ Add', 'add'));
+  card.append(rsEl('div', 'fr-av', p.av || DEFAULT_AV), info, acts);
+  return card;
+}
+function rsFill(host, rows, emptyText){
+  host.replaceChildren(...(rows.length ? rows.map(allyCard) : [rsEl('div', 'fr-empty', emptyText)]));
+}
+function renderAllies(){
+  const inc  = RSOC.list.filter(p => p.state === 'incoming');
+  const fr   = RSOC.list.filter(p => p.state === 'friend');
+  const sent = RSOC.list.filter(p => p.state === 'sent');
+  const rc = $('#fr-req-cnt');
+  rc.textContent = inc.length;
+  rc.style.display = inc.length ? '' : 'none';
+  rsFill($('#fr-requests'), inc, 'No pending requests.');
+  rsFill($('#fr-friends'), fr, 'No allies yet. Search above and send a request.');
+  $('#fr-sent-h').classList.toggle('on', sent.length > 0);
+  if(sent.length) rsFill($('#fr-sent'), sent, ''); else $('#fr-sent').replaceChildren();
+  renderRealHits();
+}
+function renderRealHits(){
+  const host = $('#fr-search-results');
+  const q = $('#friend-search').value.trim();
+  if(q.length < 2){ host.replaceChildren(); return; }
+  if(!RSOC.hitsFor || RSOC.hitsFor !== q) return;          // a search for this text is still on its way
+  rsFill(host, RSOC.hits, `No players match “${q}”.`);       // textContent: the quotes are just text
+}
+function openAllies(){
+  $('#scr-friends .fr-note').style.display = 'none';      // not a demo any more
+  RSOC.hits = []; RSOC.hitsFor = null;
+  $('#fr-search-results').replaceChildren();
+  renderAllies();                                          // the cache at once, then the server's answer
+  refreshAllies();
+}
+
+/* search: debounced, 2+ characters, the newest answer wins */
+let rsTimer = null, rsSeq = 0;
+function realSearchInput(q){
+  clearTimeout(rsTimer);
+  q = (q || '').trim();
+  const my = ++rsSeq;
+  if(q.length < 2){ RSOC.hits = []; RSOC.hitsFor = null; $('#fr-search-results').replaceChildren(); return; }
+  rsTimer = setTimeout(async ()=>{
+    let hits = null;
+    try{ hits = await Backend.findPlayers(q); }catch(e){ console.warn('player search failed', e); }
+    if(my !== rsSeq || !realSocial()) return;
+    if(!hits){ $('#fr-search-results').replaceChildren(rsEl('div', 'fr-empty', 'Search failed. Try again.')); return; }
+    RSOC.hits = hits.filter(p => p && p.id && p.id !== P.id && !isBlocked(p.id)).map(rsRemember);
+    RSOC.hitsFor = q;
+    renderRealHits();
+  }, 300);
+}
+
+/* one action, then re-read the list from the server */
+const FRIEND_NO = {full:'Your list is full.', theirs:'Their list is full right now.', player:'That player is gone.'};
+async function allyAct(act, p){
+  if(!realSocial() || !p || !p.id) return;
+  if(act === 'challenge') return void openChallenge(p);
+  if((act === 'add' || act === 'accept') && needName()) return;
+  if(RSOC.busy) return;
+  RSOC.busy = true;
+  sfx.ui();
+  let r = null;
+  try{
+    if(act === 'add')         r = await Backend.friendRequest(p.id);
+    else if(act === 'accept') r = await Backend.friendAnswer(p.id, true);
+    else                      r = await Backend.friendRemove(p.id);       // deny, cancel, remove
+  }catch(e){ console.warn('friend action failed', e); }
+  RSOC.busy = false;
+  if(r && r.ok){
+    if(act === 'add' || act === 'accept'){
+      const allies = act === 'accept' || r.state === 'friend';
+      if(allies) sfx.promote();
+      toast(allies ? `You and ${p.name} are now allies.` : `Friend request sent to ${p.name}.`);
+      nudge({k:'friend', to:p.id});
+    }
+    else if(act === 'deny')   toast(`Denied ${p.name}'s request.`);
+    else if(act === 'cancel') toast(`Canceled request to ${p.name}.`);
+    else                      toast(`Removed ${p.name}.`);
+  } else toast((r && FRIEND_NO[r.reason]) || 'That did not go through.');
+  await refreshAllies();
+  /* the inbox's request count is the badge; an answer changes it */
+  if(act === 'accept' || act === 'deny') socialTick();
+}
+
+$('#scr-friends').addEventListener('click', e=>{
+  if(!realSocial()) return;                      // the demo's own handler (socialClick) has it
+  const btn = e.target.closest('[data-ract]');
+  if(btn){
+    e.stopPropagation();
+    allyAct(btn.dataset.ract, RSOC.seen.get(btn.dataset.id));
+    return;
+  }
+  const card = e.target.closest('.fr-card[data-id]');
+  if(card){ sfx.ui(); openRealProfile(RSOC.seen.get(card.dataset.id)); }
+});
+
+/* ---- the player card for a real player (reuses #ov-profile) ---- */
+function openRealProfile(p){
+  if(!realSocial() || !p || !p.id || p.id === P.id) return;
+  p = rsRemember(p);
+  profileUser = null;                            // not a demo-network card
+  const lg = npcLeague(p.rating|0), st = relReal(p.id);
+  const av = rsEl('div', 'prof-av', p.av || DEFAULT_AV);
+  av.dataset.realProf = p.id;                    // lets realSocialChanged repaint this card
+  const parts = [av, rsEl('div', 'prof-name', p.name),
+                 rsEl('div', 'prof-league', `${lg.icon} ${lg.name} League · ${p.rating|0}`)];
+  if(p.wins != null){                            // a board message knows only name, face and rating
+    const stats = rsEl('div', 'prof-stats');
+    const stat = (n, label, cls)=>{ const d = rsEl('div'); d.append(rsEl('b', cls || '', String(n|0)), rsEl('span', '', label)); return d; };
+    stats.append(stat(p.wins, 'WINS'), stat(p.losses, 'LOSSES'), stat(p.kills, 'KILLS', 'blood'));
+    parts.push(stats);
+  } else { const gap = rsEl('div'); gap.style.height = '16px'; parts.push(gap); }
+  const acts = rsEl('div', 'prof-actions');
+  const btn = (cls, txt, act)=>{
+    const b = rsEl('button', cls, txt);
+    if(cls === 'sbtn') b.style.fontSize = '15px';
+    b.onclick = ()=>{ if(act === 'challenge') closeOv('#ov-profile'); allyAct(act, p); };
+    return b;
+  };
+  if(st === 'friend')        acts.append(btn('go', '⚔️ CHALLENGE', 'challenge'), btn('sbtn', 'Remove ally', 'remove'));
+  else if(st === 'sent')     acts.append(btn('sbtn', '⏳ Cancel request', 'cancel'));
+  else if(st === 'incoming') acts.append(btn('go', '✓ ACCEPT', 'accept'), btn('sbtn', 'Deny', 'deny'));
+  else                       acts.append(btn('go', '➕ ADD FRIEND', 'add'));
+  parts.push(acts);
+  $('#prof-body').replaceChildren(...parts);
+  openOv('#ov-profile');
+}
+
+/* ---- the game-over card: "Add <name> as ally" after a real live match ---- */
+function syncAllyUI(refresh){
+  const b = $('#go-friend'), o = G && G.opp;
+  const on = realSocial() && !!G && G.mode === 'live' && !!G.matchId && !!o && !!o.id
+    && o.id !== P.id && !isBlocked(o.id) && relReal(o.id) === 'none' && !RSOC.asked.has(o.id);
+  b.style.display = on ? '' : 'none';
+  if(on) b.textContent = `➕ Add ${o.name} as ally`;
+  /* the cache may be minutes old: check again, and hide the button if they
+     became allies (or asked me) in the meantime */
+  if(refresh && on) loadAllies().then(()=> syncAllyUI()).catch(()=>{});
+}
+$('#go-friend').onclick = async function(){
+  const o = G && G.opp;
+  if(!realSocial() || !o || !o.id) return;
+  if(needName()) return;
+  sfx.ui();
+  this.style.display = 'none';
+  RSOC.asked.add(o.id);
+  let r = null;
+  try{ r = await Backend.friendRequest(o.id); }catch(e){ console.warn('friend request failed', e); }
+  if(r && r.ok){
+    toast(r.state === 'friend' ? `You and ${o.name} are now allies.` : `Friend request sent to ${o.name}.`);
+    nudge({k:'friend', to:o.id});
+    refreshAllies();
+  } else {
+    RSOC.asked.delete(o.id);
+    toast((r && FRIEND_NO[r.reason]) || 'That did not go through.');
+    syncAllyUI();
+  }
+};
+
+/* ---- sending a challenge (#ov-chal) ---- */
+let chalTarget = null;   // who the open picker is for
+let chalOut = null;      // {p, id, tc, until, timer, last, busy, withdraw} while waiting for their answer
+const CHAL_NO = {friend:'You are not allies any more.', cooldown:'They said no a moment ago. Give it two minutes.',
+                 slow:'You just asked them. Give it a few seconds.', player:'That player is gone.'};
+const pause = ms => new Promise(r => setTimeout(r, ms));
+/* A request that gives up after ms, so one that hangs cannot hold a screen. */
+const soon = (pr, ms) => Promise.race([pr, new Promise((_, no)=> setTimeout(()=> no(new Error('timeout')), ms))]);
+const inLiveMatch = ()=> !!(G && G.mode === 'live' && !G.over);
+
+function openChallenge(p){
+  if(!realSocial() || !p || !p.id || chalOut) return;
+  if(needName()) return;
+  if(inLiveMatch()){ toast('Finish this match first.'); return; }
+  sfx.ui();
+  chalTarget = p;
+  $('#chal-title').textContent = `⚔️ CHALLENGE ${p.name}`;
+  const sel = $('#chal-tc');
+  if(!sel.options.length){
+    sel.append(new Option('No clock', ''));
+    for(const tc of [5, 10, 15, 20, 30]) sel.append(new Option(tcLabel(tc), String(tc)));
+  }
+  sel.value = '';
+  $('#chal-pick').hidden = false;
+  $('#chal-wait').hidden = true;
+  $('#chal-send').disabled = false;
+  openOv('#ov-chal');
+}
+$('#chal-cancel').onclick = ()=>{ sfx.ui(); chalTarget = null; closeOv('#ov-chal'); };
+$('#chal-send').onclick = async function(){
+  const p = chalTarget;
+  if(!p || chalOut) return;
+  sfx.ui();
+  this.disabled = true;
+  const tc = tcOk(+$('#chal-tc').value);
+  let r = null;
+  try{ r = await Backend.challenge(p.id, tc); }catch(e){ console.warn('challenge failed', e); }
+  this.disabled = false;
+  if(chalTarget !== p) return;
+  if(!r || !r.ok){
+    chalTarget = null;
+    closeOv('#ov-chal');
+    toast((r && CHAL_NO[r.reason]) || 'That did not go through.');
+    if(r && r.reason === 'friend') refreshAllies();
+    return;
+  }
+  nudge({k:'chal', to:p.id});
+  const c = chalOut = {p, id:r.id, tc, until:Date.now() + 60000, last:Date.now(), busy:false, withdraw:false};
+  $('#chal-status').textContent = `Waiting for ${p.name}…`;
+  $('#chal-count').textContent = '60';
+  $('#chal-withdraw').disabled = false;
+  $('#chal-pick').hidden = true;
+  $('#chal-wait').hidden = false;
+  c.timer = setInterval(()=> chalTick(c), 250);
+};
+$('#chal-withdraw').onclick = function(){
+  if(!chalOut) return;
+  sfx.ui();
+  this.disabled = true;
+  chalOut.withdraw = true;      // the tick sends it, so it never races a poll already in flight
+  chalTick(chalOut);
+};
+function chalTick(c){
+  if(chalOut !== c) return;
+  const left = Math.max(0, Math.ceil((c.until - Date.now()) / 1000));
+  $('#chal-count').textContent = left;
+  if(c.busy) return;
+  const due = Date.now() - c.last >= 1500;      // also the pace of retries when the server is silent
+  if(left <= 0 || c.withdraw){
+    if(due || !c.said){ c.said = true; chalAsk(c, true); }   // the first last word goes at once
+  }
+  else if(due) chalAsk(c, false);
+}
+/* One question to the server. With `cancel` it is the last one: whatever it
+   says ends the wait, and an answer of "accepted" still starts the match
+   (they said yes in the same instant). */
+async function chalAsk(c, cancel){
+  c.busy = true; c.last = Date.now();
+  let s = null, failed = false;
+  try{ s = await soon(Backend.challengeState(c.id, cancel), 8000); }
+  catch(e){ failed = true; console.warn('challenge state failed', e); }
+  c.busy = false;
+  if(chalOut !== c) return;
+  const name = c.p.name;
+  const gone = c.withdraw ? 'Challenge withdrawn.' : `No answer from ${name}.`;
+  if(failed){
+    /* No word from the server, so nothing is known: the challenge may still
+       be open over there, and a friend who says yes to it would sit in a
+       match nobody joins. Keep asking (the tick does). Only once it is
+       surely closed on the server (60 seconds, plus a margin) is it over. */
+    $('#chal-status').textContent = 'No connection. Trying again…';
+    if(Date.now() > c.until + 15000) chalEnd(c, gone);
+    return;
+  }
+  if(!s){ chalEnd(c, gone); return; }
+  $('#chal-status').textContent = c.withdraw ? 'Withdrawing…' : `Waiting for ${name}…`;
+  if(s.status === 'accepted' && s.match){ chalEnd(c); startChallengeMatch(s.match, c.tc); }
+  else if(s.status === 'declined')  chalEnd(c, `${name} said no.`);
+  else if(s.status === 'busy')      chalEnd(c, `${name} is in a match right now.`);
+  else if(s.status === 'cancelled' || cancel) chalEnd(c, gone);
+}
+function chalEnd(c, msg){
+  clearInterval(c.timer);
+  if(chalOut === c) chalOut = null;
+  chalTarget = null;
+  closeOv('#ov-chal');
+  if(msg) toast(msg);
+}
+/* Both sides land here with a seat from the server. startGame needs the
+   matchId: 'live' without one silently becomes a bot game. */
+function startChallengeMatch(m, tc){
+  if(!m || !m.matchId) return;
+  stopArenaWatch();
+  clearSavedGame();
+  closeOv('#ov-profile');
+  closeOv('#ov-go');                 // the challenge may have come over the game-over card
+  startGame({mode:'live', opp:{name:m.name, av:m.av, rating:m.rating, id:m.id},
+             matchId:m.matchId, playerColor:m.color, tc:tcOk(tc)});
+  toast('Challenge accepted. Good hunting.');
+}
+
+/* ---- receiving: the inbox poll and the challenge pop-up (#ov-chal-in) ---- */
+const chalHandled = new Set();   // challenge ids shown or answered in this page: never twice
+let chalIn = null;               // {c, timer, busy} while the pop-up is up
+let socialBusy = false;
+
+async function socialTick(){
+  if(!realSocial() || document.hidden || socialBusy) return;
+  socialBusy = true;
+  let box = null;
+  try{ box = await Backend.socialInbox(); }catch(e){ console.warn('social inbox failed', e); }
+  finally{ socialBusy = false; }
+  if(box) handleInbox(box);
+}
+function handleInbox(box){
+  const n = box.requests|0;
+  if(n !== RSOC.requests){
+    RSOC.requests = n;
+    refreshHome();
+    if($('#scr-friends').classList.contains('on')) refreshAllies();   // a new request belongs on the open list
+  }
+  if(chalIn) return;
+  const c = (box.challenges || []).find(c => c && c.id && !chalHandled.has(c.id) && !isBlocked(c.from) && (c.age|0) < 60);
+  if(!c) return;
+  if(inLiveMatch()){
+    /* mid-match: answer "busy" for them, quietly */
+    chalHandled.add(c.id);
+    Backend.challengeAnswer(c.id, false, true).catch(e => console.warn('busy answer failed', e));
+    return;
+  }
+  /* Never on top of another decision: it waits for the next tick. The
+     game-over card is not one: a challenge may arrive over it. */
+  if(document.querySelector('.overlay.on:not(#ov-go)')) return;
+  chalHandled.add(c.id);
+  showChalIn(c);
+}
+function showChalIn(c){
+  const ms = (60 - (c.age|0)) * 1000;
+  if(ms <= 0) return;
+  const who = $('#chi-who');
+  const b = rsEl('b', '', `${c.av || DEFAULT_AV} ${c.name}`);
+  who.replaceChildren(b, ` (${c.rating|0}) wants a match` + (c.tc ? `: ${tcLabel(c.tc)}` : '') + '.');
+  $('#chi-bot').hidden = !(G && !G.over && G.mode === 'bot' && $('#scr-game').classList.contains('on'));
+  $('#chi-yes').disabled = false; $('#chi-yes').textContent = 'ACCEPT';
+  $('#chi-no').disabled = false;
+  const ci = chalIn = {c, busy:false};
+  /* its 60 seconds are up: gone without a word, the server has closed it too */
+  ci.timer = setTimeout(()=>{ if(chalIn === ci && !ci.busy){ chalIn = null; closeOv('#ov-chal-in'); } }, ms);
+  sfx.promote();
+  openOv('#ov-chal-in');
+}
+$('#chi-yes').onclick = async function(){
+  const ci = chalIn;
+  if(!ci || ci.busy) return;
+  ci.busy = true;
+  sfx.ui();
+  this.disabled = true; this.textContent = 'JOINING…';
+  $('#chi-no').disabled = true;
+  /* Something else put this player in a live match while the pop-up was up. */
+  if(inLiveMatch()){
+    clearTimeout(ci.timer);
+    if(chalIn === ci) chalIn = null;
+    closeOv('#ov-chal-in');
+    this.textContent = 'ACCEPT';
+    Backend.challengeAnswer(ci.c.id, false, true).catch(e => console.warn('busy answer failed', e));
+    return;
+  }
+  /* A reply that never arrives is not a "no": the server may have made the
+     match. Asking again is safe (the same yes gets the same seat), so ask
+     three times before giving up. */
+  let m = null, failed = false;
+  for(let i = 0; i < 3; i++){
+    failed = false;
+    try{ m = await soon(Backend.challengeAnswer(ci.c.id, true), 8000); break; }
+    catch(e){ failed = true; console.error('challenge answer failed', e); if(i < 2) await pause(1200); }
+  }
+  clearTimeout(ci.timer);
+  if(chalIn === ci) chalIn = null;
+  closeOv('#ov-chal-in');
+  this.textContent = 'ACCEPT';
+  if(!m){ toast(failed ? 'Lost the connection. Could not join the match.' : 'That challenge is no longer open.'); return; }
+  startChallengeMatch(m, ci.c.tc);
+};
+$('#chi-no').onclick = function(){
+  const ci = chalIn;
+  if(!ci || ci.busy) return;
+  sfx.ui();
+  clearTimeout(ci.timer);
+  chalIn = null;
+  closeOv('#ov-chal-in');
+  Backend.challengeAnswer(ci.c.id, false).catch(e => console.warn('decline failed', e));
+};
+
+/* ---- nudges from other tabs (startPresence) ---- */
+const nudgeInbox  = rateLimited(()=> socialTick(), 2000);
+const nudgeAllies = rateLimited(()=> refreshAllies(), 2000);
+const nudgeBoard  = rateLimited(()=>{ if(chatShowing()) chatFetch(); }, 1000);
+function onNudge(p){
+  if(!p || typeof p !== 'object' || !realSocial() || document.hidden) return;
+  if(p.k === 'board'){ if(BOARD_ON && chatShowing()) nudgeBoard(); }
+  else if((p.k === 'chal' || p.k === 'friend') && p.to && p.to === P.id){
+    nudgeInbox();
+    if(p.k === 'friend') nudgeAllies();     // an accept changes the list without changing the request count
+  }
+}
+
+/* ---- the message board (#scr-chat): website only, see BOARD_ON ---- */
+const CHAT = {
+  msgs: new Map(),   // message id -> {el, ageEl, exp}
+  last: 0,           // the newest id read: the next read asks only for newer
+  gen: 0,            // bumped on every open, so a read from a previous visit is thrown away
+  poll: null, ages: null, busy: false, again: false, pin: false, sending: false,
+};
+const chatShowing = ()=> $('#scr-chat').classList.contains('on');
+const chatAge = exp => { const s = 3600 - (exp - Date.now()) / 1000; return s < 60 ? 'now' : Math.min(59, Math.floor(s / 60)) + 'm'; };
+
+function openChat(){
+  if(!boardAllowed()) return;
+  sfx.ui();
+  CHAT.gen++;
+  CHAT.msgs.clear(); CHAT.last = 0; CHAT.pin = true;
+  const list = $('#chat-list'), empty = $('#chat-empty');
+  list.replaceChildren(empty);
+  empty.hidden = true;                    // shown once the first read says there is nothing
+  chatCount();
+  showScreen('#scr-chat');
+  refreshAllies();                        // the player cards read their state from this cache
+  chatFetch();
+  clearInterval(CHAT.poll); clearInterval(CHAT.ages);
+  CHAT.poll = setInterval(chatPoll, 6000);
+  CHAT.ages = setInterval(chatAges, 30000);
+}
+function chatStop(){
+  clearInterval(CHAT.poll); clearInterval(CHAT.ages);
+  CHAT.poll = CHAT.ages = null;
+}
+/* Leaving the screen any way at all (Back, an accepted challenge, a game)
+   stops the reads at the next tick; a hidden page just skips them. */
+function chatPoll(){
+  if(!chatShowing() || !boardAllowed()){ chatStop(); return; }
+  if(!document.hidden) chatFetch();
+}
+async function chatFetch(){
+  if(CHAT.busy){ CHAT.again = true; return; }
+  CHAT.busy = true;
+  const gen = CHAT.gen;
+  let rows = null;
+  try{ rows = await Backend.boardRead(CHAT.last); }catch(e){ console.warn('board read failed', e); }
+  CHAT.busy = false;
+  if(rows && gen === CHAT.gen && chatShowing()) chatAdd(rows);
+  if(CHAT.again){ CHAT.again = false; if(chatShowing()) chatFetch(); }
+}
+function chatAdd(rows){
+  const list = $('#chat-list');
+  /* stay pinned to the bottom only if the reader already was there */
+  const atBottom = CHAT.pin || list.scrollHeight - list.scrollTop - list.clientHeight < 40;
+  CHAT.pin = false;
+  const now = Date.now();
+  for(const m of rows.slice().reverse()){                    // the server sends newest first
+    if(!(m.id > 0)) continue;
+    if(m.id > CHAT.last) CHAT.last = m.id;
+    if(CHAT.msgs.has(m.id) || isBlocked(m.player)) continue;
+    const exp = now + (3600 - (m.age|0)) * 1000;
+    if(exp <= now) continue;
+    const mine = !!m.player && m.player === P.id;
+    const row = rsEl('div', 'chat-msg' + (mine ? ' mine' : ''));
+    const head = rsEl('div', 'chat-head');
+    let nm;
+    if(mine) nm = rsEl('span', 'chat-name me', m.name);
+    else {
+      nm = rsEl('button', 'chat-name', m.name);
+      nm.type = 'button';
+      const who = {id:m.player, name:m.name, av:m.av, rating:m.rating};
+      nm.onclick = ()=>{ sfx.ui(); openRealProfile(who); };
+    }
+    const ageEl = rsEl('span', 'chat-age', chatAge(exp));
+    head.append(nm, rsEl('span', 'chat-rt', `(${m.rating|0})`), ageEl);
+    const main = rsEl('div', 'chat-main');
+    main.append(head, rsEl('div', 'chat-body', m.body));   // textContent: links stay plain text
+    row.append(rsEl('div', 'chat-av', m.av || DEFAULT_AV), main);
+    list.append(row);
+    CHAT.msgs.set(m.id, {el:row, ageEl, exp});
+  }
+  $('#chat-empty').hidden = CHAT.msgs.size > 0;
+  if(atBottom) list.scrollTop = list.scrollHeight;
+}
+/* Every 30 s: fresh age labels, and anything past its hour leaves the screen. */
+function chatAges(){
+  if(!chatShowing()){ chatStop(); return; }
+  const now = Date.now();
+  for(const [id, m] of CHAT.msgs){
+    if(m.exp <= now){ m.el.remove(); CHAT.msgs.delete(id); }
+    else m.ageEl.textContent = chatAge(m.exp);
+  }
+  $('#chat-empty').hidden = CHAT.msgs.size > 0;
+}
+function chatCount(){ $('#chat-cnt').textContent = `${$('#chat-input').value.length}/280`; }
+const CHAT_NO = {slow:'Slow down: three messages in ten seconds is the limit.', long:'280 characters at most.'};
+async function chatSend(){
+  if(!boardAllowed() || CHAT.sending) return;
+  if(needName()) return;
+  const inp = $('#chat-input');
+  const body = inp.value.trim();
+  if(!body) return;
+  CHAT.sending = true;
+  $('#chat-send').disabled = true;
+  let r = null;
+  try{ r = await Backend.boardPost(body); }catch(e){ console.warn('board post failed', e); }
+  CHAT.sending = false;
+  $('#chat-send').disabled = false;
+  if(r && r.ok){
+    inp.value = ''; chatCount();
+    CHAT.pin = true;                       // your own message: scroll to it
+    chatFetch();
+    nudge({k:'board'});
+    return;
+  }
+  toast((r && CHAT_NO[r.reason]) || 'That did not post. Try again.');
+}
+$('#btn-chat').onclick = ()=> openChat();
+$('#btn-chat-back').onclick = ()=>{ sfx.ui(); chatStop(); showScreen('#scr-home'); };
+$('#chat-send').onclick = ()=>{ sfx.ui(); chatSend(); };
+$('#chat-input').oninput = chatCount;
+$('#chat-input').onkeydown = e=>{ if(e.key === 'Enter' && !e.isComposing){ e.preventDefault(); chatSend(); } };
+
+/* ---- start-up: switch real mode on if the server has 018 ---- */
+function syncSocialUI(){
+  $('#btn-chat').hidden = !boardAllowed();
+}
+let socialBooting = false, socialTries = 0;
+async function initSocial(){
+  if(SOCIAL_ON || socialBooting || !ONLINE || typeof Backend.socialInbox !== 'function') return;
+  socialBooting = true;
+  let box = null;
+  try{
+    box = await Backend.socialInbox();
+    if(box) await boardGate();
+  }catch(e){
+    /* the network, not a server without 018: that one answers null. Try again. */
+    console.warn('social check failed', e);
+    socialBooting = false;
+    if(++socialTries < 6) setTimeout(initSocial, 30000);
+    return;
+  }
+  socialBooting = false;
+  if(!box || !ONLINE) return;              // a server without 018: the demo stays
+  SOCIAL_ON = true;
+  RSOC.requests = box.requests|0;
+  syncSocialUI();
+  refreshHome();
+  /* the demo list may be on screen already: swap it for the real one */
+  if($('#scr-friends').classList.contains('on')){ $('#friend-search').value = ''; openAllies(); }
+  else refreshAllies();
+  handleInbox(box);
+  setInterval(socialTick, 10000);          // socialTick itself skips a hidden page
+  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) socialTick(); });
+}
+
 /* menu wiring */
 $('#btn-bot').onclick = ()=>{ sfx.ui(); pendingTc = null; $('#bot-sub').textContent = 'Bot games are rated.'; openOv('#ov-bot'); };
 $('#btn-stats').onclick = ()=>{ sfx.ui(); refreshStats(); showScreen('#scr-stats'); };
@@ -6117,7 +6996,12 @@ $('#war-card').onclick = ()=>{ sfx.ui(); openWarBoard(); };
 $('#wpn-row').onclick = e=>{ if(e.target.closest('.wpn-tile')) $('#btn-store').click(); };
 $('#annc-x').onclick = ()=>{ sfx.ui(); anncClose(); };
 $('#annc-go').onclick = ()=>{ sfx.ui(); const a = ANNC[0]; if(a && a.go) a.go(); };
-$('#btn-friends').onclick = ()=>{ sfx.ui(); $('#friend-search').value=''; renderSearch(''); refreshFriends(); showScreen('#scr-friends'); };
+$('#btn-friends').onclick = ()=>{
+  sfx.ui(); $('#friend-search').value='';
+  if(realSocial()) openAllies();               // real friends from the server (018)
+  else { showDemoFriends(); renderSearch(''); refreshFriends(); }
+  showScreen('#scr-friends');
+};
 $('#btn-friends-back').onclick = ()=>{ sfx.ui(); showScreen('#scr-home'); };
 $('#btn-store').onclick = ()=>{
   sfx.ui(); refreshStore();
@@ -6757,7 +7641,7 @@ $('#btn-nuke').onclick = ()=>{
   sfx.ui();
   launchNuke();
 };
-$('#friend-search').oninput = e=> renderSearch(e.target.value);
+$('#friend-search').oninput = e=> realSocial() ? realSearchInput(e.target.value) : renderSearch(e.target.value);
 $('#btn-local').onclick = ()=>{ sfx.ui(); startGame({mode:'local'}); };
 $$('#bot-levels .opt').forEach(b=> b.onclick = ()=>{ sfx.ui(); $$('#bot-levels .opt').forEach(x=>x.classList.remove('sel')); b.classList.add('sel'); });
 $$('#bot-colors .opt').forEach(b=> b.onclick = ()=>{ sfx.ui(); $$('#bot-colors .opt').forEach(x=>x.classList.remove('sel')); b.classList.add('sel'); });
@@ -7122,7 +8006,7 @@ async function arenaTick(){
           toast(`${name || 'They'} stopped searching. Still your move against the bot.`);
         }
       }
-    } else if(fit) showInvite(foe);
+    } else if(fit && !chalIn && !chalOut) showInvite(foe);   // not on top of a challenge
   }catch(e){ console.warn('arena watch failed', e); }
   finally{ if(arenaWatch === w) w.busy = false; }
 }
@@ -7570,7 +8454,8 @@ if(typeof Chess === 'undefined'){
     announceGifts();                          // a gift sent since the last visit (016)
     if(ONLINE && !IOS_APP && typeof Backend.canGift === 'function')
       Backend.canGift().then(v => { CAN_GIFT = !!v; syncGiftUI(); }).catch(e => console.warn('gift check failed', e));
-    if(!P.username) openIdentity(true);       // no handle yet — required before play
+    initSocial();                             // real friends, challenges and the board, if the server has 018
+    if(!P.username) openIdentity(true);      // no handle yet — required before play
     if(!ONLINE) toast('Offline — playing locally. Progress won\'t sync.');
   })();
 }
