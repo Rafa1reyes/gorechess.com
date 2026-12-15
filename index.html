@@ -134,6 +134,11 @@
      lives in the account panel). At the shared layer it opened underneath
      whichever pop-up comes later in the page, so nobody could see it. */
   #ov-confirm{z-index:60;}
+  /* Gifts (backend/016): only the staff accounts are ever shown these. The
+     dialog is the last pop-up in the page, so it opens over the game-over card. */
+  .gift-qty{display:flex; align-items:center; justify-content:center; gap:10px; margin:0 0 12px; color:var(--dim); font-size:14px;}
+  .gift-qty input{width:120px; padding:10px; border-radius:10px; border:1px solid #46303a; background:#170d12; color:var(--ink); font-size:18px; text-align:center;}
+  #go-gift{margin-top:12px; font-size:15px;}
   .modal{background:linear-gradient(180deg,#2b1d24,#1f1319); border:1px solid #4a2f3a; border-radius:16px; padding:26px 30px; max-width:480px; width:92%; text-align:center; box-shadow:0 20px 60px #000;
     margin:auto; max-height:calc(100vh - 40px); max-height:calc(100dvh - 40px); overflow-y:auto;}
   /* sticky so it stays reachable no matter how far the panel is scrolled */
@@ -729,6 +734,7 @@
     <div class="gt-btns">
       <button class="sbtn" id="btn-sound">🔊 Sound</button>
       <button class="sbtn" id="btn-gore">🩸 Gore: MAX</button>
+      <button class="sbtn" id="btn-gift" style="display:none">🎁 Gift</button>
       <button class="sbtn" id="btn-resign">🏳️ Resign</button>
       <button class="sbtn" id="btn-quit">← Menu</button>
     </div>
@@ -941,6 +947,7 @@
       <button class="go" id="go-rematch">REMATCH</button>
       <button class="sbtn" id="go-menu" style="font-size:16px">Main Menu</button>
     </div>
+    <button class="sbtn" id="go-gift" style="display:none"></button>
   </div>
 </div>
 
@@ -1075,6 +1082,19 @@
   <div class="modal">
     <div id="prof-body"></div>
     <button class="linkish" data-close style="margin-top:14px">close</button>
+  </div>
+</div>
+
+<!-- Gifts (backend/016): opened only by a staff account, from a live match. -->
+<div class="overlay" id="ov-gift">
+  <div class="modal">
+    <h2>🎁 SEND A GIFT</h2>
+    <p class="sub" id="gift-sub"></p>
+    <div class="optrow" id="gift-what"></div>
+    <div class="gift-qty"><label for="gift-qty">How many</label><input type="number" id="gift-qty" min="1" max="100" step="1" value="1" inputmode="numeric"></div>
+    <p class="tc-rules" id="gift-note"></p>
+    <button class="go" id="gift-go">SEND IT</button><br>
+    <button class="linkish" data-close>cancel</button>
   </div>
 </div>
 
@@ -1375,6 +1395,8 @@ const Local = {
   /* Nor King's Heads: the balance is the server's, so offline there is no
      Trophy Hall, and no referee to open a ticket for a bot game. */
   async locker(){ return null; },
+  async canGift(){ return false; },
+  async myGifts(){ return []; },
   async botStart(){ return null; },
 
   /* Offline there is no arena to search, so nobody is ever found and every
@@ -2011,6 +2033,26 @@ function makeSupabaseBackend(){
 
     /* King's Heads (010): the balance, what is owned, what is equipped, and
        the server's price list. null from a server that predates 010. */
+    /* Gifts (016). Only a staff account can give, and the server is what
+       decides that: gc_can_gift only tells the page whether to draw the
+       button. A server that predates 016 answers "no" and "nothing". */
+    async canGift(){
+      const {data, error} = await sb.rpc('gc_can_gift');
+      if(noSuchRpc(error)) return false;
+      if(error) throw error;
+      return data === true;
+    },
+    async gift(to, what, qty){
+      const {data, error} = await sb.rpc('gc_gift', {p_to: to, p_what: what, p_qty: qty|0});
+      if(error) throw error;
+      return data;
+    },
+    async myGifts(){
+      const {data, error} = await sb.rpc('gc_my_gifts');
+      if(noSuchRpc(error)) return [];
+      if(error) throw error;
+      return Array.isArray(data) ? data : [];
+    },
     async locker(){
       const {data, error} = await sb.rpc('gc_locker');
       if(noSuchRpc(error)) return null;
@@ -4248,6 +4290,7 @@ function paintGameChrome(){
   updateNukeUI();
   const rb = $('#btn-report');                 // exists only in the iOS app
   if(rb) rb.style.display = (G.mode==='live' && G.opp && G.opp.id) ? '' : 'none';
+  syncGiftUI();
   showScreen('#scr-game');
 }
 
@@ -5010,6 +5053,7 @@ async function endGame(resigned=false, nuked=false){
   weaponPitch(G.mode !== 'local' && score === 0);
   $('#go-cause').textContent = cause + ((nuked || G.weaponUsed) ? ' · half points (weapons used)' : '');
   $('#go-kills').textContent = `☠ ${G.kills} pieces executed this game`;
+  syncGiftUI(); announceGifts();
   openOv('#ov-go');
   G.lastOpts = {mode:G.mode, playerColor:G.playerColor, opp:G.opp, tc:G.tc || null};
   if(G.demo) Object.assign(G.lastOpts, {demo:G.demo, fen:DEMO_FEN});
@@ -5225,6 +5269,7 @@ const openWarBoard = ()=>{ showScreen('#scr-board'); setBoardTab('month'); };
    The iOS app has no weapons, so there it is a monthly board with no prizes. */
 const PRIZES_ON = !IOS_APP;
 const WAR_THIRD_HEADS = 10;      // third place is paid in King's Heads (backend/014)
+let CAN_GIFT = false;                         // a staff account (backend/016); the server's answer, asked at start-up
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const warMonth = season => MONTHS[(+String(season).slice(5, 7) || 1) - 1];
 /* "ends in 16d 5h", by the server's clock rather than this device's. */
@@ -5696,6 +5741,133 @@ function announceWar(){
 }
 /* "You won" for every prize this account has been paid and not yet been told
    about. The weapon itself is already in the arsenal start-up loaded. */
+/* =====================================================================
+   GIFTS (backend/016) — the staff accounts can hand a live opponent
+   weapons or King's Heads out of their own stock. Nobody else can: the
+   server reads the staff flag from the caller's own row, so showing these
+   buttons to anyone else would only get them a refusal.
+   The other side hears about it from gc_my_gifts: a banner on the home
+   page, or a toast if they are at a board, with the balance re-read from
+   the server either way.
+===================================================================== */
+const GIFTS = {
+  hellfire: {icon:'🚀', short:'Hellfire', one:'Hellfire Missile', many:'Hellfire Missiles', max:100,
+             note:'Each one is a live charge and five bot uses, the same as buying it.'},
+  mortar:   {icon:'💣', short:'Mortar', one:'Mortar Strike', many:'Mortar Strikes', max:100,
+             note:'Each one is a live charge and five bot uses, the same as buying it.'},
+  nuke:     {icon:'☢️', short:'Nuke', one:'Tactical Nuke', many:'Tactical Nukes', max:100,
+             note:'Each one is a charge against a live opponent.'},
+  heads:    {icon:'👑', short:'Heads', one:"King's Head", many:"King's Heads", max:10000,
+             note:'Theirs to spend in the Trophy Hall.'},
+};
+const GIFT_NO = {
+  forbidden:'Only the staff accounts can send gifts.',
+  player:'That player is gone.',
+  self:'You cannot gift yourself.',
+  stock:'You do not hold that many.',
+  qty:'That is more than one gift can carry.',
+  item:'That cannot be gifted.',
+  busy:'The server is busy with that player. Try again in a moment.',
+};
+let giftTo = null, giftWhat = 'hellfire', giftsAt = 0;
+const giftNum = n => (n|0).toLocaleString('en-US');
+/* "🚀 2 Hellfire Missiles". html: the drawn head instead of the emoji one. */
+const giftText = (k, n, html) => `${html && k === 'heads' ? KH : GIFTS[k].icon} ${giftNum(n)} ${n === 1 ? GIFTS[k].one : GIFTS[k].many}`;
+const giftStock = k => k === 'heads' ? P.heads|0 : k === 'nuke' ? P.nukes|0 : arm(k).charges|0;
+
+function syncGiftUI(){
+  const on = CAN_GIFT && !!G && G.mode === 'live' && !!G.opp && !!G.opp.id;
+  $('#btn-gift').style.display = on ? '' : 'none';
+  const gb = $('#go-gift');
+  gb.style.display = on ? '' : 'none';
+  if(on) gb.textContent = '🎁 Gift ' + G.opp.name;
+}
+function pickGift(k){
+  giftWhat = GIFTS[k] ? k : 'hellfire';
+  const g = GIFTS[giftWhat], q = $('#gift-qty');
+  $$('#gift-what .opt').forEach(b => b.classList.toggle('sel', b.dataset.gift === giftWhat));
+  q.max = g.max;
+  if(+q.value > g.max) q.value = g.max;
+  $('#gift-note').textContent = `${g.note} Up to ${giftNum(g.max)} at a time. You hold ${giftNum(giftStock(giftWhat))}.`;
+}
+function openGift(){
+  const o = G && G.opp;
+  if(!CAN_GIFT || !o || !o.id || G.mode !== 'live') return;
+  giftTo = {id:o.id, name:o.name};
+  $('#gift-sub').textContent = `To ${o.name}. It comes out of your own stock.`;
+  $('#gift-qty').value = 1;
+  pickGift(giftWhat);
+  openOv('#ov-gift');
+}
+/* The server's balances, after a gift went out or came in. */
+async function rereadBalances(){
+  if(!ONLINE) return;
+  if(!IOS_APP){
+    try{
+      const e = await Backend.entitlements();
+      Object.assign(P, {nukes:e.nukes, nukesUsed:e.nukesUsed, nukeUnlocked:e.unlocked, arsenal:e.arsenal});
+    }catch(e){ console.warn('balance re-read failed', e); }
+  }
+  await refreshLocker();
+  updateNukeUI(); refreshStore(); refreshHome();
+}
+async function sendGift(){
+  const o = giftTo, k = giftWhat, g = GIFTS[k];
+  if(!o || !g) return;
+  const n = Number($('#gift-qty').value);
+  if(!Number.isInteger(n) || n < 1 || n > g.max){ toast(`Pick a whole number from 1 to ${giftNum(g.max)}.`); return; }
+  const b = $('#gift-go');
+  if(b.disabled) return;
+  b.disabled = true;
+  let r = null;
+  try{ r = await Backend.gift(o.id, k, n); }
+  catch(e){ console.warn('gift failed', e); }
+  b.disabled = false;
+  if(!r || !r.ok){
+    toast((r && GIFT_NO[r.reason]) || 'The gift did not go through. Try again.');
+    if(r && r.reason === 'forbidden'){ CAN_GIFT = false; syncGiftUI(); closeOv('#ov-gift'); }
+    return;
+  }
+  closeOv('#ov-gift');
+  sfx.promote();
+  toast(`🎁 Sent ${giftText(k, n)} to ${o.name}.`);
+  await rereadBalances();
+}
+/* Gifts received. Asked at start-up, when the tab comes back, when a live
+   match changes and when a game ends; never more than once in 15 seconds. */
+async function announceGifts(){
+  if(!ONLINE || typeof Backend.myGifts !== 'function') return;
+  if(Date.now() - giftsAt < 15000) return;
+  giftsAt = Date.now();
+  let got = [];
+  try{ got = await Backend.myGifts(); }
+  catch(e){ console.warn('gifts unavailable', e); return; }
+  const seen = anncSeen();
+  const fresh = got.filter(g => g && GIFTS[g.what] && (g.qty|0) > 0
+    && !(IOS_APP && g.what !== 'heads')        // the iOS app has no weapons to show
+    && !seen.includes('gift-' + g.id) && !ANNC.some(a => a.id === 'gift-' + g.id));
+  if(!fresh.length) return;
+  await rereadBalances();
+  const playing = $('#scr-game').classList.contains('on');   // the banner never covers a board
+  for(const g of fresh){
+    const n = g.qty|0, heads = g.what === 'heads';
+    if(playing) toast(`🎁 ${g.from} sent you ${giftText(g.what, n)}.`);
+    anncPush({id:'gift-' + g.id, first:true, icon:'🎁',
+      html:`<b>A GIFT.</b> <b>${esc(g.from)}</b> sent you ${giftText(g.what, n, true)}. `
+         + (heads ? `${n === 1 ? 'It is' : 'They are'} yours to spend in the Trophy Hall.`
+                  : `${n === 1 ? 'It is' : 'They are'} in your arsenal.`),
+      cta: heads ? 'Open the Trophy Hall ›' : 'Open the Black Market ›',
+      go: heads ? ()=>{ if(HALL_ON) openHall(); } : ()=> $('#btn-store').click()});
+  }
+}
+$('#gift-what').innerHTML = Object.keys(GIFTS).map(k =>
+  `<button class="opt" data-gift="${k}">${k === 'heads' ? KH : GIFTS[k].icon} ${GIFTS[k].short}</button>`).join('');
+$$('#gift-what .opt').forEach(b => b.onclick = ()=>{ sfx.ui(); pickGift(b.dataset.gift); });
+$('#btn-gift').onclick = ()=>{ sfx.ui(); openGift(); };
+$('#go-gift').onclick = ()=>{ sfx.ui(); openGift(); };
+$('#gift-go').onclick = ()=>{ sfx.ui(); sendGift(); };
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) announceGifts(); });
+
 async function announcePrizes(){
   if(!ONLINE || !PRIZES_ON) return;
   let won = [];
@@ -6950,7 +7122,7 @@ function startRelay(){
     applied: livePly(),                     // plies already on our board
   };
   relay.timer = setInterval(()=> relayTick(), 2000);
-  try{ relay.unwatch = Backend.watchMatch(relay.matchId, ()=> relayTick()); }
+  try{ relay.unwatch = Backend.watchMatch(relay.matchId, ()=>{ relayTick(); announceGifts(); }); }
   catch(e){ console.warn('realtime unavailable, polling only', e); }
   relayTick();
 }
@@ -7283,6 +7455,9 @@ if(typeof Chess === 'undefined'){
       announceHeads();
     });
     announcePrizes();                         // "you won" for a prize paid since the last visit
+    announceGifts();                          // a gift sent since the last visit (016)
+    if(ONLINE && !IOS_APP && typeof Backend.canGift === 'function')
+      Backend.canGift().then(v => { CAN_GIFT = !!v; syncGiftUI(); }).catch(e => console.warn('gift check failed', e));
     if(!P.username) openIdentity(true);       // no handle yet — required before play
     if(!ONLINE) toast('Offline — playing locally. Progress won\'t sync.');
   })();
