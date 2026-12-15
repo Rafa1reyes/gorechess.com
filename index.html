@@ -2493,7 +2493,11 @@ function makeSupabaseBackend(){
       const rows = (data.rows || []).map(r=>{
         const o = ugcOpp({id:r.id, name:r.name, av:r.av});
         return {rank:r.rank|0, id:o.id, name:o.name, av:o.av, score:r.score|0, games:r.games|0,
-                wins:r.wins|0, losses:r.losses|0, draws:r.draws|0, kills:r.kills|0, me:!!r.me};
+                wins:r.wins|0, losses:r.losses|0, draws:r.draws|0, kills:r.kills|0, me:!!r.me,
+                /* backend/020: staff accounts are on the board but never take a prize.
+                   `place` is the row's place among those who can; a server from
+                   before 020 sends neither field, and every row is its own place. */
+                staff:!!r.staff, place: r.staff ? null : (r.place == null ? r.rank|0 : r.place|0)};
       });
       const last = (data.last || []).map(w=>{
         const o = ugcOpp({name:w.name, av:w.av});
@@ -5599,7 +5603,8 @@ async function refreshWarBoard(seq){
         + '<small>Free to enter. Everyone\'s score goes back to 0 on the 1st of every month, so every month is anyone\'s. '
         + 'Rated games only: vs Bot or Live 1v1. A game where a weapon is fired counts for half. '
         + 'Tougher bots pay more: from 0, a win is +8 vs Fodder, +20 vs a Soldier and +33 vs a Warlord. '
-        + 'Weapons land in the winners\' arsenals and the heads in the Trophy Hall when the month ends.</small>'
+        + 'Weapons land in the winners\' arsenals and the heads in the Trophy Hall when the month ends. '
+        + 'Staff accounts are on the board for the fight only: they never take a prize, and the next player moves up.</small>'
       : 'Everyone\'s score goes back to 0 on the 1st of every month.<small>Rated games only: vs Bot or Live 1v1.</small>')
     + (s.last.length ? '<span class="lp-last">Last month: '
         + s.last.map(w => `${['🥇','🥈','🥉'][w.place-1] || ''} ${esc(w.av || DEFAULT_AV)} <b>${esc(w.name)}</b> (${w.score})`).join(' · ')
@@ -5608,11 +5613,12 @@ async function refreshWarBoard(seq){
   const top = s.rows.filter(r=>r.rank <= s.size);
   const me  = s.rows.find(r=>r.me);
   const row = r => {
-    const pz = PRIZES_ON && r.rank <= 3 && r.score > 0;      // a score of 0 wins nothing
+    const pp = r.place;                                      // the prize place: staff accounts left out
+    const pz = PRIZES_ON && pp && pp <= 3 && r.score > 0;    // a score of 0 wins nothing
     return `<div class="lb-row${r.me?' me':''}${r.rank<=3?' top'+r.rank:''}">
       <span class="rk">#${r.rank}</span><span class="av">${esc(r.av || DEFAULT_AV)}</span>
-      <span class="nm">${esc(r.name)}</span>${r.me?'<span class="you">(you)</span>':''}
-      ${pz ? `<span class="pz" title="On course for ${['a Hellfire Missile','a Mortar Strike',WAR_THIRD_HEADS+" King's Heads"][r.rank-1]}">${['🚀','💣',KH][r.rank-1]}</span>` : ''}
+      <span class="nm">${esc(r.name)}</span>${r.me || r.staff ? `<span class="you">(${[r.me && 'you', r.staff && 'staff'].filter(Boolean).join(' · ')})</span>` : ''}
+      ${pz ? `<span class="pz" title="On course for ${['a Hellfire Missile','a Mortar Strike',WAR_THIRD_HEADS+" King's Heads"][pp-1]}">${['🚀','💣',KH][pp-1]}</span>` : ''}
       <span class="rt">${r.score}</span>
       <span class="rec">${r.wins}W ${r.losses}L ${r.draws}D</span>
       <span class="kl">${r.kills} ☠</span></div>`;
