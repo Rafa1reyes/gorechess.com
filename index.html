@@ -87,6 +87,16 @@
   #annc{position:sticky; top:0; z-index:40; display:none; align-items:center; gap:10px; padding:10px 12px;
     background:linear-gradient(180deg,#5a3d0c,#3a2708); border-bottom:2px solid var(--gold); color:var(--bone); box-shadow:0 6px 20px rgba(0,0,0,.55);}
   #annc.on{display:flex;}
+  /* a gift that arrives while a board is up: over the top of the screen, moving nothing */
+  #gift-pop{position:fixed; top:10px; left:10px; right:10px; margin:0 auto; width:fit-content; max-width:460px; z-index:110; display:none; align-items:flex-start; gap:10px;
+    padding:10px 12px; border-radius:12px; background:linear-gradient(180deg,#5a3d0c,#3a2708); border:1px solid var(--gold); color:var(--bone); box-shadow:0 8px 26px rgba(0,0,0,.65);}
+  #gift-pop.on{display:flex; animation:giftIn .35s;}
+  @keyframes giftIn{from{opacity:0; transform:translateY(-14px);}}
+  #gift-pop .gp-ic{font-size:26px; line-height:1.1; flex:none;}
+  #gift-pop .gp-body{flex:1; min-width:0; font-size:13.5px; line-height:1.4;}
+  #gift-pop .gp-from{display:block; color:var(--gold); font-weight:bold; overflow-wrap:anywhere;}
+  #gift-pop .gp-list{display:flex; flex-wrap:wrap; gap:3px 14px; margin-top:3px; font-weight:bold;}
+  #gift-pop .gp-x{flex:none; width:30px; height:30px; border-radius:50%; border:1px solid #8a6a2a; background:rgba(0,0,0,.35); color:var(--bone); font-size:15px; line-height:1;}
   #annc .an-ic{font-size:28px; flex:none;}
   #annc .an-body{flex:1 1 auto; min-width:0; font-size:13.5px; line-height:1.4; max-width:760px; margin:0 auto;}
   #annc .an-body b{color:var(--gold);}
@@ -107,6 +117,12 @@
   .mbtn .ic{font-size:28px;}
   .mbtn .d{font-size:12.5px; color:var(--dim); display:block; font-style:italic;}
   .mbtn.primary{border-color:#7d1620; background:linear-gradient(180deg,#4a1219,#31090e);}
+  /* Live 1v1: a green glow around the button, the colour and the two-second
+     pulse of the dot beside "Warriors on the battlefield" (.warriors .dot).
+     On a ring of its own, so the button's words do not fade with it. */
+  #btn-live{position:relative;}
+  #btn-live::after{content:''; position:absolute; inset:-1px; border-radius:inherit; border:1px solid #2ecc71;
+    box-shadow:0 0 14px #2ecc71, inset 0 0 12px rgba(46,204,113,.22); pointer-events:none; animation:pulse 2s infinite;}
 
   .arsenal{margin:34px auto 10px; max-width:900px;}
   .arsenal h2{text-align:center; color:var(--dim); letter-spacing:4px; font-size:15px; margin-bottom:14px;}
@@ -568,6 +584,8 @@
     .game-layout{gap:10px;}
     .side-panel{width:var(--bw); max-width:100%; margin:0 auto;}
     #killfeed{min-height:0; max-height:170px;}
+    #mchat-box{order:-1;}                 /* straight under the board on a phone */
+    #mchat-list{max-height:130px;}
     .game-top{margin-bottom:6px;}
     .game-top .gt-l{font-size:18px;}
     .sbtn{padding:6px 10px; font-size:12.5px;}
@@ -633,7 +651,26 @@
   .prof-actions{display:flex; gap:10px; justify-content:center; flex-wrap:wrap;}
 
   /* ---------- MESSAGE BOARD + CHALLENGES (backend/018) ---------- */
-  #btn-chat[hidden]{display:none;}               /* .mbtn's display:flex would beat the attribute */
+  /* the message board on the home screen (backend/018, website only: BOARD_ON):
+     under the menu on a phone, a column to the left of it on a wide screen.
+     The wide layout only applies while the board is there (.has-board), so a
+     home screen without it is laid out exactly as it always was. */
+  .home-board{max-width:430px; margin:4px auto 0; background:var(--panel); border:1px solid #3a2830; border-radius:14px; padding:12px 12px 10px;}
+  .home-board[hidden]{display:none;}
+  .hb-head{font-size:13px; letter-spacing:3px; font-weight:bold; color:var(--bone); text-align:center; margin:2px 0 4px;}
+  .home-board .chat-rules{margin:2px 4px 9px;}
+  .home-board .chat-list{height:300px; background:rgba(0,0,0,.22);}
+  .home-board .chat-row{background:rgba(0,0,0,.22);}
+  @media (min-width:1100px){
+    #scr-home.has-board{max-width:1180px;}
+    #scr-home.has-board .title-wrap{max-width:944px; margin-left:auto; margin-right:auto;}
+    #scr-home.has-board .home-cols{display:grid; grid-template-columns:minmax(0,1fr) minmax(430px,auto) minmax(0,1fr); column-gap:24px; align-items:start;}
+    #scr-home.has-board .home-main{grid-column:2; grid-row:1; min-width:0;}
+    #scr-home.has-board .home-board{grid-column:1; grid-row:1; justify-self:end; width:100%; max-width:340px; margin:20px 0 0;
+      position:sticky; top:14px; display:flex; flex-direction:column; height:min(680px, calc(100vh - 28px));}
+    #scr-home.has-board .home-board[hidden]{display:none;}
+    #scr-home.has-board .home-board .chat-list{flex:1; min-height:0; height:auto;}
+  }
   .chat-wrap{max-width:620px; margin:0 auto;}
   .chat-rules{color:var(--dim); font-size:12px; font-style:italic; text-align:center; margin:4px 6px 12px;}
   .chat-list{background:var(--panel); border:1px solid #382630; border-radius:12px; padding:8px 10px; height:min(58vh,520px); overflow-y:auto; display:flex; flex-direction:column; gap:2px;}
@@ -654,6 +691,43 @@
   .chat-row input{flex:1; min-width:0; background:none; border:none; outline:none; color:var(--ink); font-family:inherit; font-size:16px;}
   .chat-cnt{color:var(--dim); font-size:11.5px; flex:none; font-variant-numeric:tabular-nums;}
   .chat-row .fr-btn{flex:none;}
+  /* match chat (backend/021) */
+  #mchat-box h3{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;}
+  #mchat-mute{letter-spacing:0; font-size:12px; padding:4px 9px; flex:none;}
+  #mchat-list{display:flex; flex-direction:column; gap:5px; max-height:190px; overflow-y:auto; margin-bottom:8px;}
+  #mchat-list:empty{display:none;}
+  #mchat-list[hidden], .mc-row[hidden]{display:none;}
+  .mc-msg{font-size:13.5px; line-height:1.4; overflow-wrap:anywhere; word-break:break-word;}
+  .mc-msg b{color:var(--bone); margin-right:5px;}
+  .mc-msg.mine b{color:var(--gold);}
+  #mchat-note{color:var(--dim); font-style:italic; font-size:12.5px; line-height:1.4;}
+  .mc-row{display:flex; gap:6px; align-items:center; background:rgba(0,0,0,.25); border:1px solid #46303a; border-radius:10px; padding:5px 5px 5px 10px;}
+  .mc-row input{flex:1; min-width:0; background:none; border:none; outline:none; color:var(--ink); font-family:inherit; font-size:16px;}
+  .mc-row .fr-btn{flex:none;}
+  /* the opponent's weapons (backend/022): which ones, never how many */
+  #opp-arms{display:inline-flex; align-items:center; gap:4px; flex:none; padding:2px 7px; border-radius:999px; font-size:14px; line-height:1.3;
+    color:var(--ink); background:rgba(125,22,32,.28); border:1px solid #a3202c; box-shadow:0 0 9px rgba(217,38,50,.45);}
+  #opp-arms[hidden]{display:none;}
+  /* When the bar is full the captured pieces give way first, as they always
+     did, then a long handle is cut short; nothing else shrinks. On a phone,
+     with a clock running as well, the rating steps aside for the badges. */
+  #bar-top .nm{flex:0 1 auto; min-width:2.5em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  #bar-top .morgue{flex-shrink:10000;}
+  #bar-top .av, #bar-top .rt, #bar-top .turnlamp{flex:none;}
+  @media (max-width:480px){
+    #opp-arms{font-size:12px; gap:2px; padding:2px 5px;}
+    #bar-top:has(#opp-arms:not([hidden])){gap:7px;}
+    #bar-top:has(.tclock:not(:empty)):has(#opp-arms:not([hidden])) .rt{display:none;}
+  }
+  #btn-mchat{position:relative; flex:none; padding:3px 8px; font-size:14px; line-height:1.2;}
+  #mchat-n{position:absolute; top:-6px; right:-6px; min-width:17px; height:17px; padding:0 4px; border-radius:9px; background:var(--blood2); color:#fff; font-size:10.5px; font-weight:bold; line-height:17px; text-align:center;}
+  #mchat-n[hidden]{display:none;}
+  /* what the opponent just said, over the top edge of the board: takes no room */
+  #opp-say{position:relative; height:0; width:var(--bw); max-width:100%; z-index:30;}
+  #opp-bub{display:none; position:absolute; left:10px; top:-2px; max-width:calc(100% - 20px); padding:7px 11px; border-radius:4px 12px 12px 12px;
+    background:var(--bone); color:#1a0f12; border:none; font-family:inherit; font-size:14px; line-height:1.3; text-align:left; cursor:pointer;
+    box-shadow:0 4px 14px rgba(0,0,0,.55); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  #opp-bub.on{display:block;}
   .fr-sec-h.rsent{display:none;}
   .fr-sec-h.rsent.on{display:flex;}
   .chal-sel{display:block; margin:12px auto 16px; font-family:inherit; font-size:16px; padding:9px 12px; border-radius:10px; border:1px solid #46303a; background:var(--panel2); color:var(--ink); max-width:100%;}
@@ -711,6 +785,8 @@
     <div class="warriors" id="warriors" hidden title="Players with GoreChess open right now"><span class="dot"></span>Warriors on the battlefield: <b id="warriors-n">—</b><span class="wb" id="warriors-b"></span></div>
   </div>
 
+  <div class="home-cols">
+  <div class="home-main">
   <div class="me-card">
     <div class="lg-badge" id="home-badge">🪵</div>
     <div>
@@ -741,9 +817,21 @@
     <button class="mbtn" id="btn-stats"><span class="ic">🏆</span><span><b>Career &amp; Leagues</b><span class="d">Your rating, league ladder, and body count.</span></span></button>
     <button class="mbtn" id="btn-board"><span class="ic">🏅</span><span><b>Leaderboard</b><span class="d" id="board-teaser">The deadliest players on GoreChess, ranked by rating.</span></span></button>
     <button class="mbtn" id="btn-friends"><span class="ic">👥</span><span><b>Friends</b><span class="d">Add allies, answer requests, challenge them.</span></span><span class="mbtn-badge" id="friends-badge"></span></button>
-    <button class="mbtn" id="btn-chat" hidden><span class="ic">💬</span><span><b>Message Board</b><span class="d">Call someone out. Every message burns after one hour.</span></span></button>
     <button class="mbtn" id="btn-store"><span class="ic">☢️</span><span><b>Black Market</b><span class="d" id="store-teaser">Tactical nuke — $100. One shot, instant win, any match.</span></span></button>
     <button id="home-secure">🔒 Secure your account — it only exists in this browser</button>
+  </div>
+  </div>
+  <!-- The message board (backend/018, website only: BOARD_ON). chatSync() shows it. -->
+  <aside class="home-board" id="home-board" hidden>
+    <div class="hb-head">💬 MESSAGE BOARD</div>
+    <div class="chat-rules">No rules, no reports, no bans. Every message is deleted one hour after it is posted. Adults only.</div>
+    <div class="chat-list" id="chat-list"><div class="chat-empty" id="chat-empty" hidden>Nothing here. Say something.</div></div>
+    <div class="chat-row">
+      <input id="chat-input" type="text" maxlength="280" autocomplete="off" placeholder="Say something…" enterkeyhint="send" spellcheck="true">
+      <span class="chat-cnt" id="chat-cnt">0/280</span>
+      <button class="fr-btn add" id="chat-send">SEND</button>
+    </div>
+  </aside>
   </div>
 
   <div class="arsenal">
@@ -778,7 +866,8 @@
 
   <div class="game-layout">
     <div>
-      <div class="pl-bar" id="bar-top"><span class="av"></span><span class="nm"></span><span class="rt"></span><span class="morgue"></span><span class="tclock"></span><span class="turnlamp"></span></div>
+      <div class="pl-bar" id="bar-top"><span class="av"></span><span class="nm"></span><span class="rt"></span><button type="button" id="opp-arms" hidden></button><button class="sbtn" id="btn-mchat" type="button" style="display:none" aria-label="Chat with your opponent">💬<span id="mchat-n" hidden></span></button><span class="morgue"></span><span class="tclock"></span><span class="turnlamp"></span></div>
+      <div id="opp-say"><button type="button" id="opp-bub"></button></div>
       <div id="board-fit">
         <div id="board-scale">
           <div id="board-shake">
@@ -807,6 +896,16 @@
       </div>
     </div>
     <div class="side-panel">
+      <!-- match chat (backend/021, website only: BOARD_ON). Shown by mchatApply. -->
+      <div class="panel-box" id="mchat-box" hidden>
+        <h3><span>💬 TRASH TALK</span><button class="sbtn" id="mchat-mute" type="button">🔇 Mute</button></h3>
+        <div id="mchat-list"></div>
+        <div class="mc-row" id="mchat-row" hidden>
+          <input id="mchat-input" type="text" maxlength="200" autocomplete="off" placeholder="Say something…" enterkeyhint="send" spellcheck="true">
+          <button class="fr-btn add" id="mchat-send" type="button">SEND</button>
+        </div>
+        <div id="mchat-note" hidden></div>
+      </div>
       <div class="panel-box"><div id="kill-count">0<small>KILLS THIS GAME</small></div></div>
       <div class="panel-box"><h3>☠ KILL FEED</h3><div id="killfeed"></div></div>
     </div>
@@ -890,21 +989,6 @@
     <!-- real friends only (backend/018): the demo network has no use for it -->
     <div class="fr-sec-h rsent" id="fr-sent-h">REQUESTS YOU SENT</div>
     <div id="fr-sent" class="fr-list"></div>
-  </div>
-</div>
-
-<!-- ================= MESSAGE BOARD (backend/018, website only: BOARD_ON) ================= -->
-<div class="scr" id="scr-chat">
-  <div class="center" style="margin-top:10px"><button class="sbtn" id="btn-chat-back">← Menu</button></div>
-  <div class="chat-wrap">
-    <div class="stats-head" style="margin:14px 0 2px"><div class="big-r" style="font-size:32px">💬 Message Board</div></div>
-    <div class="chat-rules">No rules, no reports, no bans. Every message is deleted one hour after it is posted. Adults only.</div>
-    <div class="chat-list" id="chat-list"><div class="chat-empty" id="chat-empty" hidden>Nothing here. Say something.</div></div>
-    <div class="chat-row">
-      <input id="chat-input" type="text" maxlength="280" autocomplete="off" placeholder="Say something…" enterkeyhint="send" spellcheck="true">
-      <span class="chat-cnt" id="chat-cnt">0/280</span>
-      <button class="fr-btn add" id="chat-send">SEND</button>
-    </div>
   </div>
 </div>
 
@@ -1191,6 +1275,7 @@
 </div>
 
 <div id="toasts"></div>
+<div id="gift-pop" role="status"><span class="gp-ic">🎁</span><div class="gp-body"><span class="gp-from" id="gift-pop-from"></span><div class="gp-list" id="gift-pop-list"></div></div><button class="gp-x" id="gift-pop-x" type="button" aria-label="Close">✕</button></div>
 
 <!-- Supabase client. Loaded from CDN rather than embedded, so it is the one
      thing here that needs the network. If it fails to load the game falls back
@@ -1298,7 +1383,10 @@ let IN_PLAY_APP = /^android-app:\/\/com\.spindola\.gorechess(\/|$)/.test(documen
    word filter, no reports, no bans, and every message is deleted after an
    hour. Both app stores require reporting, blocking and moderation for
    user-written content, so the board exists on the website only. Real
-   friends and challenges are NOT gated by this. */
+   friends and challenges are NOT gated by this.
+   The chat between the two players of a live match (backend/021) is
+   unmoderated in the same way, with a mute and nothing else, so it follows
+   the same switch. */
 let BOARD_ON = false;            // boardGate() decides, before the board's tile can show
 async function boardGate(){
   if(IOS_APP) return;
@@ -2563,6 +2651,40 @@ function makeSupabaseBackend(){
       const {data, error} = await sb.rpc('gc_board_post', {p_body: body});
       if(error) throw error;
       return data || {ok:false};
+    },
+    /* ---- The opponent's weapons (backend/022): {ok, live, nuke, hellfire, mortar}. ---- */
+    async oppArms(matchId){
+      const {data, error} = await sb.rpc('gc_opp_arms', {p_match: matchId});
+      if(noSuchRpc(error)) return false;       // a server without 022
+      if(error) throw error;
+      return data || null;
+    },
+    /* ---- Match chat (backend/021). Each answers {ok, ...}; see the file. ---- */
+    async matchChat(matchId, after){
+      const {data, error} = await sb.rpc('gc_match_chat', {p_match: matchId, p_after: Number(after) || 0});
+      if(error) throw error;
+      return data || {ok:false};
+    },
+    async matchSay(matchId, body){
+      const {data, error} = await sb.rpc('gc_match_say', {p_match: matchId, p_body: body});
+      if(error) throw error;
+      return data || {ok:false};
+    },
+    async matchMute(matchId, on){
+      const {data, error} = await sb.rpc('gc_match_mute', {p_match: matchId, p_on: !!on});
+      if(error) throw error;
+      return data || {ok:false};
+    },
+    /* "Look now", between the two pages of one match. It carries nothing: what
+       each page may read is the server's answer to matchChat. */
+    chatLine(matchId, onPoke){
+      const ch = sb.channel(`gcc:${matchId}`)
+        .on('broadcast', {event:'poke'}, ()=> onPoke())
+        .subscribe();
+      return {
+        poke(){ try{ const r = ch.send({type:'broadcast', event:'poke', payload:{}}); if(r && r.catch) r.catch(()=>{}); }catch(e){} },
+        stop(){ try{ sb.removeChannel(ch); }catch(e){} },
+      };
     },
     /* The caller's whole list: state 'friend' | 'sent' | 'incoming'. */
     async friends(){
@@ -4554,6 +4676,7 @@ function paintGameChrome(){
   syncCheck();
   setTurnLamps();
   updateNukeUI();
+  armsPaint();                                 // a new game starts with nothing shown (022)
   const rb = $('#btn-report');                 // exists only in the iOS app
   if(rb) rb.style.display = (G.mode==='live' && G.opp && G.opp.id) ? '' : 'none';
   syncGiftUI();
@@ -5649,21 +5772,29 @@ function priceTag(k){
           pct: offer.pct|0, holiday: offer.holiday};
 }
 const WPN_PITCH = {nuke:'Ends the match. You win.', hellfire:'Wipes out a quadrant.', mortar:'Levels a 3×3 blast.'};
-/* Three tiles on the home page, each a door into the Black Market. Not in
-   the iOS app (no store there) and not offline (nothing can be bought). */
+/* Three tiles on the home page. Each shows what the weapon costs in King's
+   Heads (the owner's choice: no dollar price here) and opens the Trophy
+   Hall, where that trade is made. Where the server has no King's Heads for
+   this account, or does not trade that weapon, the tile falls back to the
+   dollar price and the Black Market. Not in the iOS app (no store there)
+   and not offline (nothing can be bought). */
 function renderWeaponPromo(){
   const box = $('#wpn-promo');
   if(IOS_APP || !ONLINE){ box.hidden = true; return; }
-  let sale = null;
+  let sale = null, dollars = false;
   $('#wpn-row').innerHTML = ['nuke', ...WEAPONS].map(k=>{
     const p = priceTag(k), owned = k === 'nuke' ? P.nukeUnlocked : arm(k).unlocked;
+    const heads = HALL_ON && onSale(k) ? priceOf(k)|0 : 0;
     if(p.pct) sale = p;
-    return `<button class="wpn-tile" data-wpn="${k}"><span class="wi">${PRODUCTS[k].icon}</span>`
+    if(!heads) dollars = true;
+    return `<button class="wpn-tile" data-wpn="${k}" data-go="${heads ? 'hall' : 'store'}"><span class="wi">${PRODUCTS[k].icon}</span>`
       + `<span class="wn">${PRODUCTS[k].name}</span><span class="wd">${WPN_PITCH[k]}</span>`
-      + `<span class="wp">${p.pct ? `<s>${esc(p.list)}</s>` : ''}${esc(p.now)}</span>`
+      + `<span class="wp">${heads ? `${KH} ${heads.toLocaleString('en-US')}` : (p.pct ? `<s>${esc(p.list)}</s>` : '') + esc(p.now)}</span>`
       + (owned ? '<span class="wo">✔ ARMED</span>' : '') + '</button>';
   }).join('');
-  $('#wpn-head').innerHTML = sale ? `🎉 <b>${esc(sale.holiday)}: ${sale.pct}% off today</b>` : '— THE BLACK MARKET —';
+  /* a sale is on the dollar prices, which these tiles no longer show: say where it is */
+  $('#wpn-head').innerHTML = sale ? `🎉 <b>${esc(sale.holiday)}: ${sale.pct}% off ${dollars ? 'today' : 'in the Black Market today'}</b>`
+                                  : '— THE BLACK MARKET —';
   box.hidden = false;
 }
 /* After a rated defeat, to a player who owns nothing: what would have helped. */
@@ -5823,6 +5954,7 @@ function renderHeads(){
   $('#btn-hall').hidden = !HALL_ON;
   hh.hidden = !HALL_ON;
   refreshPacks();
+  renderWeaponPromo();                     // its tiles show the price in heads once the shop has answered
   if(!HALL_ON) return;
   const n = P.heads|0;
   hh.innerHTML = ` · ${KH} ${n}`;
@@ -5990,6 +6122,7 @@ function renderAnnc(){
   const show = !!a && !$('#scr-game').classList.contains('on');   // never over a board
   bar.classList.toggle('on', show);
   if(!show) return;
+  $('#gift-pop').classList.remove('on');           // the banner says it now
   $('#annc-ic').textContent = a.icon;
   $('#annc-text').innerHTML = a.html;
   const go = $('#annc-go');
@@ -5999,7 +6132,8 @@ function renderAnnc(){
 function anncClose(){
   const a = ANNC.shift();
   if(!a) return;
-  try{ localStorage.setItem(ANNC_KEY, JSON.stringify([...anncSeen(), a.id].slice(-40))); }catch(e){}
+  const ids = [a.id, ...(a.gifts || []).map(i => 'gift-' + i)];       // one gift banner can stand for several gifts
+  try{ localStorage.setItem(ANNC_KEY, JSON.stringify([...new Set([...anncSeen(), ...ids])].slice(-80))); }catch(e){}
   renderAnnc();
 }
 /* The news of the war itself. Only once the server is really running it. */
@@ -6018,9 +6152,12 @@ function announceWar(){
    weapons or King's Heads out of their own stock. Nobody else can: the
    server reads the staff flag from the caller's own row, so showing these
    buttons to anyone else would only get them a refusal.
-   The other side hears about it from gc_my_gifts: a banner on the home
-   page, or a toast if they are at a board, with the balance re-read from
-   the server either way.
+   The other side hears about it from gc_my_gifts, at once: the sender's
+   page nudges theirs, and a live match asks every 15 seconds besides. One
+   notice per sender, "<name> gifted you the following:" and everything they
+   sent, at the top of the screen: over the board while one is up (giftPop,
+   which moves nothing), and as the banner on every menu screen until it is
+   closed. The balance is re-read from the server either way.
 ===================================================================== */
 const GIFTS = {
   hellfire: {icon:'🚀', short:'Hellfire', one:'Hellfire Missile', many:'Hellfire Missiles', max:100,
@@ -6103,35 +6240,64 @@ async function sendGift(){
   closeOv('#ov-gift');
   sfx.promote();
   toast(`🎁 Sent ${giftText(k, n)} to ${o.name}.`);
+  nudge({k:'gift', to:o.id});                      // their page asks the server now (onNudge)
+  armsAsk(true);                                   // and this page shows what they hold now (022)
   await rereadBalances();
 }
-/* Gifts received. Asked at start-up, when the tab comes back, when a live
-   match changes and when a game ends; never more than once in 15 seconds. */
-async function announceGifts(){
+/* Gifts received. Asked at start-up, when the tab comes back, when the
+   sender's page nudges this one (`force`), all through a live match and when
+   a game ends; otherwise never more than once in 15 seconds. */
+let giftPopT = null;
+function giftPop(from, items){
+  $('#gift-pop-from').textContent = `${from} gifted you the following:`;
+  $('#gift-pop-list').innerHTML = items.map(t => `<span>${t}</span>`).join('');   // giftText: our own words and a number
+  const el = $('#gift-pop');
+  el.classList.remove('on'); void el.offsetWidth;  // a second gift plays the entrance again
+  el.classList.add('on');
+  sfx.promote();
+  clearTimeout(giftPopT);
+  giftPopT = setTimeout(()=> el.classList.remove('on'), 12000);
+}
+async function announceGifts(force){
   if(!ONLINE || typeof Backend.myGifts !== 'function') return;
-  if(Date.now() - giftsAt < 15000) return;
+  if(!force && Date.now() - giftsAt < 15000) return;
   giftsAt = Date.now();
   let got = [];
   try{ got = await Backend.myGifts(); }
   catch(e){ console.warn('gifts unavailable', e); return; }
   const seen = anncSeen();
+  const told = id => seen.includes('gift-' + id) || ANNC.some(a => a.id === 'gift-' + id || (a.gifts || []).includes(id));
   const fresh = got.filter(g => g && GIFTS[g.what] && (g.qty|0) > 0
     && !(IOS_APP && g.what !== 'heads')        // the iOS app has no weapons to show
-    && !seen.includes('gift-' + g.id) && !ANNC.some(a => a.id === 'gift-' + g.id));
+    && !told(g.id));
   if(!fresh.length) return;
   await rereadBalances();
-  const playing = $('#scr-game').classList.contains('on');   // the banner never covers a board
+  /* one notice per sender: everything they sent, added up per item */
+  const by = new Map();
   for(const g of fresh){
-    const n = g.qty|0, heads = g.what === 'heads';
-    if(playing) toast(`🎁 ${g.from} sent you ${giftText(g.what, n)}.`);
-    anncPush({id:'gift-' + g.id, first:true, icon:'🎁',
-      html:`<b>A GIFT.</b> <b>${esc(g.from)}</b> sent you ${giftText(g.what, n, true)}. `
-         + (heads ? `${n === 1 ? 'It is' : 'They are'} yours to spend in the Trophy Hall.`
-                  : `${n === 1 ? 'It is' : 'They are'} in your arsenal.`),
-      cta: heads ? 'Open the Trophy Hall ›' : 'Open the Black Market ›',
-      go: heads ? ()=>{ if(HALL_ON) openHall(); } : ()=> $('#btn-store').click()});
+    const from = String(g.from || 'GoreChess');
+    if(!by.has(from)) by.set(from, {from, ids:[], sum:{}});
+    const b = by.get(from);
+    b.ids.push(g.id);
+    b.sum[g.what] = (b.sum[g.what]|0) + (g.qty|0);
+  }
+  const playing = $('#scr-game').classList.contains('on');   // the banner never covers a board
+  for(const b of by.values()){
+    const kinds = Object.keys(GIFTS).filter(k => b.sum[k] > 0);
+    const items = kinds.map(k => giftText(k, b.sum[k], true));
+    const heads = kinds.includes('heads'), arms = kinds.some(k => k !== 'heads');
+    const one = kinds.length === 1 && b.sum[kinds[0]] === 1;
+    if(playing) giftPop(b.from, items);
+    anncPush({id:'gift-' + b.ids[0], gifts:b.ids, first:true, icon:'🎁',
+      html:`<b>${esc(b.from)} gifted you the following:</b> ${items.join(' · ')}. `
+         + (heads && arms ? 'The weapons are in your arsenal, the heads in the Trophy Hall.'
+            : heads ? `${one ? 'It is' : 'They are'} yours to spend in the Trophy Hall.`
+                    : `${one ? 'It is' : 'They are'} in your arsenal.`),
+      cta: heads && !arms ? 'Open the Trophy Hall ›' : 'Open the Black Market ›',
+      go: heads && !arms ? ()=>{ if(HALL_ON) openHall(); } : ()=> $('#btn-store').click()});
   }
 }
+$('#gift-pop-x').onclick = ()=>{ clearTimeout(giftPopT); $('#gift-pop').classList.remove('on'); };
 $('#gift-what').innerHTML = Object.keys(GIFTS).map(k =>
   `<button class="opt" data-gift="${k}">${k === 'heads' ? KH : GIFTS[k].icon} ${GIFTS[k].short}</button>`).join('');
 $$('#gift-what .opt').forEach(b => b.onclick = ()=>{ sfx.ui(); pickGift(b.dataset.gift); });
@@ -6812,6 +6978,7 @@ $('#chi-no').onclick = function(){
 const nudgeInbox  = rateLimited(()=> socialTick(), 2000);
 const nudgeAllies = rateLimited(()=> refreshAllies(), 2000);
 const nudgeBoard  = rateLimited(()=>{ if(chatShowing()) chatFetch(); }, 1000);
+const nudgeGifts  = rateLimited(()=> announceGifts(true), 2000);
 function onNudge(p){
   if(!p || typeof p !== 'object' || !realSocial() || document.hidden) return;
   if(p.k === 'board'){ if(BOARD_ON && chatShowing()) nudgeBoard(); }
@@ -6819,40 +6986,45 @@ function onNudge(p){
     nudgeInbox();
     if(p.k === 'friend') nudgeAllies();     // an accept changes the list without changing the request count
   }
+  else if(p.k === 'gift' && p.to && p.to === P.id) nudgeGifts();   // a staff account just sent this player something (016)
 }
 
-/* ---- the message board (#scr-chat): website only, see BOARD_ON ---- */
+/* ---- the message board (#home-board, on the home screen): website only, see BOARD_ON ---- */
 const CHAT = {
   msgs: new Map(),   // message id -> {el, ageEl, exp}
   last: 0,           // the newest id read: the next read asks only for newer
   gen: 0,            // bumped on every open, so a read from a previous visit is thrown away
   poll: null, ages: null, busy: false, again: false, pin: false, sending: false,
 };
-const chatShowing = ()=> $('#scr-chat').classList.contains('on');
+const chatShowing = ()=> $('#scr-home').classList.contains('on') && !$('#home-board').hidden;
 const chatAge = exp => { const s = 3600 - (exp - Date.now()) / 1000; return s < 60 ? 'now' : Math.min(59, Math.floor(s / 60)) + 'm'; };
 
-function openChat(){
-  if(!boardAllowed()) return;
-  sfx.ui();
-  CHAT.gen++;
-  CHAT.msgs.clear(); CHAT.last = 0; CHAT.pin = true;
-  const list = $('#chat-list'), empty = $('#chat-empty');
-  list.replaceChildren(empty);
-  empty.hidden = true;                    // shown once the first read says there is nothing
+/* The board is part of the home screen. chatSync() runs whenever that
+   screen shows or hides (the observer below) and when the switch is decided
+   (syncSocialUI): it shows or hides the panel and starts or stops the reads.
+   What was read stays on the panel between visits; the next read asks only
+   for newer messages, and chatAges() takes down what expired meanwhile. */
+function chatSync(){
+  const on = boardAllowed();
+  $('#home-board').hidden = !on;
+  $('#scr-home').classList.toggle('has-board', on);
+  if(!on || !chatShowing()){ chatStop(); return; }
+  if(CHAT.poll) return;                   // already reading
   chatCount();
-  showScreen('#scr-chat');
+  chatAges();
+  if(!CHAT.last){ CHAT.pin = true; $('#chat-empty').hidden = true; }   // "nothing here" waits for the first answer
   refreshAllies();                        // the player cards read their state from this cache
   chatFetch();
-  clearInterval(CHAT.poll); clearInterval(CHAT.ages);
   CHAT.poll = setInterval(chatPoll, 6000);
   CHAT.ages = setInterval(chatAges, 30000);
 }
+new MutationObserver(()=> chatSync()).observe($('#scr-home'), {attributes:true, attributeFilter:['class']});
 function chatStop(){
   clearInterval(CHAT.poll); clearInterval(CHAT.ages);
   CHAT.poll = CHAT.ages = null;
 }
-/* Leaving the screen any way at all (Back, an accepted challenge, a game)
-   stops the reads at the next tick; a hidden page just skips them. */
+/* Leaving the home screen any way at all (a menu button, an accepted
+   challenge, a game) stops the reads; a hidden page just skips them. */
 function chatPoll(){
   if(!chatShowing() || !boardAllowed()){ chatStop(); return; }
   if(!document.hidden) chatFetch();
@@ -6934,15 +7106,266 @@ async function chatSend(){
   }
   toast((r && CHAT_NO[r.reason]) || 'That did not post. Try again.');
 }
-$('#btn-chat').onclick = ()=> openChat();
-$('#btn-chat-back').onclick = ()=>{ sfx.ui(); chatStop(); showScreen('#scr-home'); };
 $('#chat-send').onclick = ()=>{ sfx.ui(); chatSend(); };
 $('#chat-input').oninput = chatCount;
 $('#chat-input').onkeydown = e=>{ if(e.key === 'Enter' && !e.isComposing){ e.preventDefault(); chatSend(); } };
 
+/* =====================================================================
+   THE OPPONENT'S WEAPONS (backend/022)
+   In a live match each player is shown which weapons the other one could
+   fire right now: a nuke, a Hellfire, a mortar. Which, never how many; the
+   server sends three yes/no answers and nothing else. For showing off and
+   for intimidation, the owner's choice. Asked when the match starts, after
+   the opponent fires a strike, after a gift to them, and otherwise at most
+   once in 20 seconds while the match runs. Not in the iOS app, which shows
+   no weapons at all (see IOS_APP).
+===================================================================== */
+let ARMS_OFF = false;                  // the server has no 022: asked once, never again
+const ARMS = {match:null, has:null, at:0, busy:false};
+const ARM_KEYS = ['nuke', 'hellfire', 'mortar'];
+const armsAllowed = ()=> ONLINE && !IOS_APP && !ARMS_OFF && typeof Backend.oppArms === 'function';
+/* "a Tactical Nuke, a Hellfire Missile and a Mortar Strike" */
+const armsWords = ks => {
+  const w = ks.map(k => 'a ' + PRODUCTS[k].name);
+  return w.length > 1 ? w.slice(0, -1).join(', ') + ' and ' + w[w.length - 1] : (w[0] || '');
+};
+const armsHeld = ()=> (!!G && G.mode === 'live' && !!G.matchId && ARMS.match === G.matchId && ARMS.has)
+  ? ARM_KEYS.filter(k => ARMS.has[k]) : [];
+function armsPaint(){
+  const el = $('#opp-arms'), on = armsHeld();
+  el.hidden = !on.length;
+  el.textContent = on.map(k => PRODUCTS[k].icon).join(' ');
+  const say = on.length ? `Armed with ${armsWords(on)}` : '';
+  el.title = say;
+  el.setAttribute('aria-label', say);
+}
+async function armsAsk(force){
+  if(!armsAllowed() || !G || G.mode !== 'live' || !G.matchId || G.over) return;
+  if(ARMS.busy){ if(force) ARMS.at = 0; return; }           // the next tick of the match asks again
+  if(!force && Date.now() - ARMS.at < 20000) return;
+  const match = G.matchId;
+  ARMS.busy = true; ARMS.at = Date.now();
+  let r = null;
+  try{ r = await Backend.oppArms(match); }
+  catch(e){ console.warn('opponent arms unavailable', e); }
+  ARMS.busy = false;
+  if(r === false){ ARMS_OFF = true; return; }
+  if(!r || !r.ok || !r.live || !G || G.matchId !== match) return;   // over, or another game by now: leave the bar be
+  const was = ARMS.match === match && ARMS.has ? ARMS.has : {};
+  const has = {nuke:!!r.nuke, hellfire:!!r.hellfire, mortar:!!r.mortar};
+  const gained = ARM_KEYS.filter(k => has[k] && !was[k]);
+  ARMS.match = match; ARMS.has = has;
+  armsPaint();
+  if(gained.length && G.opp)
+    feed(`⚠️ <b>${esc(G.opp.name)}</b> is armed with ${esc(armsWords(gained))}.`, true);
+}
+$('#opp-arms').onclick = ()=>{
+  const on = armsHeld();
+  if(!on.length || !G || !G.opp) return;
+  sfx.ui();
+  toast(`${G.opp.name} is armed with ${armsWords(on)}.`);
+};
+
+/* =====================================================================
+   MATCH CHAT (backend/021) — the two players of a live match can talk
+   while it is played, and either can mute the conversation.
+   Website only, for the board's reason (BOARD_ON). A player whose page has
+   no chat never takes a seat on the server, and the other side is told so
+   instead of being left talking to nobody.
+   The page asks every few seconds (mchatTick); a "poke" on the match's own
+   channel only makes the other page ask sooner. Nothing is drawn from a
+   message but its text. Mute is the player's from the instant they press
+   it (MC.want): nothing more is shown or sounded, and the page keeps
+   telling the server until the server agrees.
+===================================================================== */
+let MCHAT_OFF = false;           // the server has no gc_match_chat
+const MC = {gen:0, match:null, after:0, timer:null, busy:false, again:false, line:null, st:null,
+            t0:0, first:true, unread:0, sending:false, muting:false, want:null, pin:false, bubT:null};
+const mchatAllowed = ()=> ONLINE && BOARD_ON && !MCHAT_OFF && typeof Backend.matchChat === 'function';
+const mchatLive = ()=> !!(MC.match && G && G.mode === 'live' && !G.over && G.matchId === MC.match);
+const mchatMuted = ()=> MC.want !== null ? MC.want : !!(MC.st && MC.st.me_muted);
+function mchatStop(){
+  clearTimeout(MC.timer); clearTimeout(MC.bubT);
+  if(MC.line) MC.line.stop();
+  Object.assign(MC, {gen:MC.gen + 1, match:null, after:0, timer:null, busy:false, again:false, line:null, st:null,
+                     first:true, unread:0, sending:false, muting:false, want:null, pin:false, bubT:null});
+  $('#mchat-box').hidden = true;
+  $('#btn-mchat').style.display = 'none';
+  $('#opp-bub').classList.remove('on');
+  $('#mchat-list').textContent = '';
+  $('#mchat-input').value = '';
+  $('#mchat-send').disabled = false;
+  $('#mchat-mute').disabled = false;
+  mchatBadge();
+}
+function mchatStart(){
+  mchatStop();
+  if(!G || G.mode !== 'live' || !G.matchId || G.over) return;
+  MC.match = G.matchId; MC.t0 = Date.now();
+  mchatTick();
+}
+function mchatNext(ms){ clearTimeout(MC.timer); MC.timer = setTimeout(mchatTick, ms); }
+async function mchatTick(){
+  if(!mchatLive()){ if(MC.match) mchatStop(); return; }
+  if(!mchatAllowed()){ if(!MCHAT_OFF) mchatNext(3000); return; }   // the gate may not have answered yet (boardGate)
+  if(MC.busy){ MC.again = true; return; }
+  MC.busy = true;
+  clearTimeout(MC.timer);
+  const gen = MC.gen;
+  let st = null, gone = false;
+  try{ st = await soon(Backend.matchChat(MC.match, MC.after), 8000); }
+  catch(e){ if(noSuchRpc(e)) gone = true; else console.warn('match chat read failed', e); }
+  if(gen !== MC.gen) return;                       // another match, or none, since we asked
+  MC.busy = false;
+  if(gone){ MCHAT_OFF = true; mchatStop(); return; }
+  if(st && (st.ok === false || st.live === false)){ mchatStop(); return; }   // not ours, or over: the relay ends the game
+  if(st && st.ok) mchatApply(st);
+  if(gen !== MC.gen) return;
+  /* a mute or unmute the server has not taken yet */
+  if(st && st.ok && MC.want !== null && !MC.muting){
+    if(!!st.me_muted === MC.want) MC.want = null; else mchatTell();
+  }
+  if(MC.again){ MC.again = false; mchatTick(); return; }
+  const full = !!(st && st.ok && Array.isArray(st.msgs) && st.msgs.length >= 100);
+  mchatNext(full ? 60 : !st ? 5000 : mchatMuted() ? 15000 : (st.opp_on && !st.opp_muted) ? 4000 : 6000);
+}
+function mchatApply(st){
+  const box = $('#mchat-box'), list = $('#mchat-list');
+  if(!MC.line && typeof Backend.chatLine === 'function'){
+    try{ MC.line = Backend.chatLine(MC.match, ()=> mchatTick()); }catch(e){ console.warn('match chat line unavailable, asking only', e); }
+  }
+  box.hidden = false;
+  $('#btn-mchat').style.display = '';
+  const atBottom = MC.pin || list.scrollHeight - list.scrollTop - list.clientHeight < 30;
+  MC.pin = false;
+  let heard = null;
+  for(const m of (Array.isArray(st.msgs) ? st.msgs : [])){
+    const id = Number(m && m.id);
+    if(!(id > MC.after)) continue;
+    MC.after = id;
+    const mine = m.mine === true, body = String(m.body ?? '');
+    const row = rsEl('div', 'mc-msg' + (mine ? ' mine' : ''));
+    row.append(rsEl('b', '', mine ? 'You' : (G.opp && G.opp.name) || 'Opponent'), document.createTextNode(body));   // text only
+    list.append(row);
+    if(!mine) heard = body;
+  }
+  while(list.children.length > 200) list.firstChild.remove();
+  MC.st = st;
+  mchatPaint();
+  if(atBottom) list.scrollTop = list.scrollHeight;
+  if(heard !== null && !MC.first && !mchatMuted()) mchatHeard(heard);
+  MC.first = false;
+}
+function mchatPaint(){
+  const st = MC.st; if(!st) return;
+  const muted = mchatMuted();
+  let txt = '';
+  if(muted) txt = 'You muted this chat. Nothing your opponent types reaches you.';
+  else if(st.opp_muted) txt = 'Your opponent muted the chat.';
+  else if(!st.opp_on) txt = Date.now() - MC.t0 < 15000 ? 'Waiting for your opponent…' : 'Your opponent cannot chat in this match.';
+  const note = $('#mchat-note');
+  note.textContent = txt; note.hidden = !txt;
+  $('#mchat-row').hidden = !!txt;
+  $('#mchat-list').hidden = muted;
+  const mb = $('#mchat-mute');
+  mb.textContent = muted ? '🔊 Unmute' : '🔇 Mute';
+  mb.setAttribute('aria-pressed', muted ? 'true' : 'false');
+  if(muted){ MC.unread = 0; mchatBadge(); $('#opp-bub').classList.remove('on'); }
+}
+function mchatBadge(){
+  const n = $('#mchat-n');
+  n.textContent = MC.unread > 9 ? '9+' : String(MC.unread);
+  n.hidden = MC.unread < 1;
+}
+/* Is the newest message on screen? On a phone the box sits under the board,
+   and its last line is at its foot. */
+function mchatSeen(){
+  if(document.hidden) return false;
+  const r = $('#mchat-box').getBoundingClientRect();
+  return r.height > 0 && r.bottom <= innerHeight + 4 && r.bottom > 60;
+}
+function mchatHeard(body){
+  sfx.ui();
+  if(mchatSeen()) return;
+  MC.unread++; mchatBadge();
+  const b = $('#opp-bub');
+  b.textContent = body;                              // text only
+  b.classList.add('on');
+  clearTimeout(MC.bubT);
+  MC.bubT = setTimeout(()=> b.classList.remove('on'), 7000);
+}
+function mchatShow(){
+  sfx.ui();
+  MC.unread = 0; mchatBadge();
+  $('#opp-bub').classList.remove('on');
+  $('#mchat-box').scrollIntoView({block:'center', behavior:'smooth'});
+}
+const MCHAT_NO = {slow:'Slow down: five messages in ten seconds is the limit.', long:'200 characters at most.', over:'The match is over.'};
+async function mchatSend(){
+  if(!mchatLive() || !mchatAllowed() || MC.sending || mchatMuted() || $('#mchat-row').hidden) return;
+  const inp = $('#mchat-input');
+  const body = inp.value.trim();
+  if(!body) return;
+  MC.sending = true;
+  $('#mchat-send').disabled = true;
+  const gen = MC.gen;
+  let r = null;
+  try{ r = await soon(Backend.matchSay(MC.match, body), 8000); }catch(e){ console.warn('match chat send failed', e); }
+  if(gen !== MC.gen) return;
+  MC.sending = false;
+  $('#mchat-send').disabled = false;
+  if(r && r.ok){
+    inp.value = '';
+    MC.pin = true;                                   // your own message: scroll to it
+    if(MC.line) MC.line.poke();
+    mchatTick();
+    return;
+  }
+  /* muted or gone since the box was last drawn: show that instead of an error */
+  if(r && ['mine', 'theirs', 'alone', 'match'].includes(r.reason)){ mchatTick(); return; }
+  toast((r && MCHAT_NO[r.reason]) || 'That did not send. Try again.');
+}
+/* Mute and unmute. The player's choice holds here at once; mchatTick repeats
+   it to the server until the server's answer matches. */
+function mchatMuteToggle(){
+  if(!mchatLive() || !mchatAllowed() || !MC.st) return;
+  sfx.ui();
+  MC.want = !mchatMuted();
+  mchatPaint();
+  mchatTell();
+}
+async function mchatTell(){
+  if(MC.muting || MC.want === null) return;
+  MC.muting = true;
+  const gen = MC.gen, want = MC.want;
+  let r = null;
+  try{ r = await soon(Backend.matchMute(MC.match, want), 8000); }catch(e){ console.warn('match chat mute failed', e); }
+  if(gen !== MC.gen) return;
+  MC.muting = false;
+  if(r && r.ok && MC.st){
+    MC.st = {...MC.st, me_muted: !!r.me_muted};
+    if(MC.want === want) MC.want = null;             // unless they pressed again meanwhile
+    mchatPaint();
+    if(MC.line) MC.line.poke();
+    mchatTick();                                     // the new state, and a second press if there was one
+    return;
+  }
+  mchatNext(2500);                                   // not taken: mchatTick tells the server again, at this pace
+}
+$('#btn-mchat').onclick = ()=> mchatShow();
+$('#opp-bub').onclick = ()=> mchatShow();
+$('#mchat-mute').onclick = ()=> mchatMuteToggle();
+$('#mchat-send').onclick = ()=>{ sfx.ui(); mchatSend(); };
+$('#mchat-input').onkeydown = e=>{ if(e.key === 'Enter' && !e.isComposing){ e.preventDefault(); mchatSend(); } };
+if('IntersectionObserver' in window){
+  new IntersectionObserver(es=>{
+    if(MC.unread && es.some(e => e.isIntersecting) && mchatSeen()){ MC.unread = 0; mchatBadge(); $('#opp-bub').classList.remove('on'); }
+  }, {threshold:[.5, .75, 1]}).observe($('#mchat-box'));
+}
+
 /* ---- start-up: switch real mode on if the server has 018 ---- */
 function syncSocialUI(){
-  $('#btn-chat').hidden = !boardAllowed();
+  chatSync();
 }
 let socialBooting = false, socialTries = 0;
 async function initSocial(){
@@ -6999,7 +7422,15 @@ $('#scr-hall').addEventListener('change', e=>{
 });
 $$('#lb-tabs .lb-tab').forEach(b => b.onclick = ()=>{ sfx.ui(); setBoardTab(b.dataset.tab); });
 $('#war-card').onclick = ()=>{ sfx.ui(); openWarBoard(); };
-$('#wpn-row').onclick = e=>{ if(e.target.closest('.wpn-tile')) $('#btn-store').click(); };
+$('#wpn-row').onclick = e=>{
+  const t = e.target.closest('.wpn-tile');
+  if(!t) return;
+  if(t.dataset.go === 'hall' && HALL_ON){            // priced in King's Heads: to the shelf where they are traded
+    sfx.ui(); openHall();
+    setTimeout(()=>{ const w = $('#hall-wpn-wrap'); if(w && $('#scr-hall').classList.contains('on')) w.scrollIntoView({block:'start'}); }, 80);
+  }
+  else $('#btn-store').click();
+};
 $('#annc-x').onclick = ()=>{ sfx.ui(); anncClose(); };
 $('#annc-go').onclick = ()=>{ sfx.ui(); const a = ANNC[0]; if(a && a.go) a.go(); };
 $('#btn-friends').onclick = ()=>{
@@ -8109,6 +8540,7 @@ let relay = null;
 const livePly = () => (G ? (G.plyBase|0) + G.chess.history().length : 0);
 
 function stopRelay(){
+  mchatStop();                                       // match chat (021) ends with the relay
   if(!relay) return;
   clearInterval(relay.timer);
   try{ relay.unwatch && relay.unwatch(); }catch(e){}
@@ -8127,6 +8559,8 @@ function startRelay(){
   try{ relay.unwatch = Backend.watchMatch(relay.matchId, ()=>{ relayTick(); announceGifts(); }); }
   catch(e){ console.warn('realtime unavailable, polling only', e); }
   relayTick();
+  mchatStart();                                      // match chat (021)
+  armsAsk(true);                                     // what the opponent is holding (022)
 }
 
 /* Fire-and-forget: the move is already on our board, and the server is the
@@ -8169,6 +8603,8 @@ async function resyncFromServer(){
 
 async function relayTick(){
   if(!relay || !G || G.over || G.matchId !== relay.matchId || relay.busy) return;
+  announceGifts();                                   // a gift during the match (016): at most one ask in 15 s
+  armsAsk();                                         // the opponent's weapons (022): at most one ask in 20 s
   relay.busy = true;
   const matchId = relay.matchId;
   try{
@@ -8203,6 +8639,7 @@ async function applyRemoteMove(m, more){
     for(let i = 0; G.busy && i < 80; i++) await wait(100);   // let our own animation finish
     if(!G || G.over) return;
     await fireWeapon(strike[1] === 'HF' ? 'hellfire' : 'mortar', strike[2], {remote:true});
+    armsAsk(true);                                   // they just spent one (022)
     return;
   }
   /* A missed deadline (013) arrives the same way: 'DT:<square>', or 'DT:-'
