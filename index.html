@@ -1356,7 +1356,7 @@ const Local = {
      precisely so the server can own it — a client that computes its own
      rating is a client that can award itself 3000. */
   async applyResult({score, oppRating, weapon}){
-    const delta = Math.round(eloDelta(P.rating, oppRating, score) * (weapon ? .5 : 1));   // bought help counts for half
+    const delta = Math.round(eloDelta(P.rating, oppRating, score, botWeight(oppRating)) * (weapon ? .5 : 1));   // bought help counts for half
     P.rating = Math.max(100, P.rating + delta);
     P.games++;
     if(score===1) P.wins++; else if(score===0) P.losses++; else P.draws++;
@@ -2424,7 +2424,11 @@ function leagueIdx(p){
   LEAGUES.forEach((l,i)=>{ if(p.rating >= l.minR && p.games >= l.minG) idx = i; });
   return idx;
 }
-const eloDelta = (me, opp, score) => Math.round(32 * (score - 1/(1 + Math.pow(10, (opp-me)/400))));
+/* The weight of a game by which bot it was against, as the server has it
+   (backend/015): from 800 a win is +8 vs Fodder, +20 vs a Soldier, +33 vs a
+   Warlord. Anything that is not one of those two bots keeps 32. */
+const botWeight = opp => opp === 1000 ? 26 : opp === 1400 ? 34 : 32;
+const eloDelta = (me, opp, score, k = 32) => Math.round(k * (score - 1/(1 + Math.pow(10, (opp-me)/400))));
 
 /* ---------------- tiny dom helpers ---------------- */
 const $ = s => document.querySelector(s);
@@ -5220,6 +5224,7 @@ const openWarBoard = ()=>{ showScreen('#scr-board'); setBoardTab('month'); };
    #1 at the end of the month is given a Hellfire Missile, #2 a Mortar Strike.
    The iOS app has no weapons, so there it is a monthly board with no prizes. */
 const PRIZES_ON = !IOS_APP;
+const WAR_THIRD_HEADS = 10;      // third place is paid in King's Heads (backend/014)
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const warMonth = season => MONTHS[(+String(season).slice(5, 7) || 1) - 1];
 /* "ends in 16d 5h", by the server's clock rather than this device's. */
@@ -5232,7 +5237,7 @@ function warEnds(w){
 function renderWar(){
   const card = $('#war-card');
   $('#board-teaser').textContent = !WAR ? 'The deadliest players on GoreChess, ranked by rating.'
-    : PRIZES_ON ? 'The Monthly War and the all-time ranks. Prizes for #1 and #2 every month.'
+    : PRIZES_ON ? 'The Monthly War and the all-time ranks. Prizes for the top 3 every month.'
     : 'The deadliest players on GoreChess: this month and all time.';
   if(!WAR){ card.hidden = true; return; }
   card.hidden = false;
@@ -5240,8 +5245,8 @@ function renderWar(){
   $('#war-line').textContent = WAR.rank ? `Your score: ${WAR.score} · #${WAR.rank} of ${WAR.total}`
     : WAR.games ? `Your score: ${WAR.score}`
     : 'Everyone starts at 0. Win a rated game to get on the board.';
-  $('#war-prize').textContent = (PRIZES_ON
-    ? '1st wins a 🚀 Hellfire Missile · 2nd wins a 💣 Mortar Strike · '
+  $('#war-prize').innerHTML = (PRIZES_ON
+    ? `1st wins a 🚀 Hellfire Missile · 2nd wins a 💣 Mortar Strike · 3rd wins ${KH} ${WAR_THIRD_HEADS} King's Heads · `
     : 'Scores reset every month · ') + warEnds(WAR);
 }
 /* Asks the server where this player stands. Resolves to the standing before
@@ -5279,22 +5284,24 @@ async function refreshWarBoard(seq){
   $('#lb-sub').textContent = `${s.total} fighter${s.total===1?'':'s'} this month · ${warEnds({endsAt:s.endsAt, skew})} · score, then wins, then kills`;
   prize.innerHTML = (PRIZES_ON
       ? '🥇 <b>1st place</b> wins a 🚀 <b>Hellfire Missile</b> · 🥈 <b>2nd place</b> wins a 💣 <b>Mortar Strike</b>'
+        + ` · 🥉 <b>3rd place</b> wins ${KH} <b>${WAR_THIRD_HEADS} King's Heads</b>`
         + '<small>Free to enter. Everyone\'s score goes back to 0 on the 1st of every month, so every month is anyone\'s. '
         + 'Rated games only: vs Bot or Live 1v1. A game where a weapon is fired counts for half. '
-        + 'Prizes land in the winners\' arsenals when the month ends.</small>'
+        + 'Tougher bots pay more: from 0, a win is +8 vs Fodder, +20 vs a Soldier and +33 vs a Warlord. '
+        + 'Weapons land in the winners\' arsenals and the heads in the Trophy Hall when the month ends.</small>'
       : 'Everyone\'s score goes back to 0 on the 1st of every month.<small>Rated games only: vs Bot or Live 1v1.</small>')
     + (s.last.length ? '<span class="lp-last">Last month: '
-        + s.last.map(w => `${w.place===1?'🥇':'🥈'} ${esc(w.av || DEFAULT_AV)} <b>${esc(w.name)}</b> (${w.score})`).join(' · ')
+        + s.last.map(w => `${['🥇','🥈','🥉'][w.place-1] || ''} ${esc(w.av || DEFAULT_AV)} <b>${esc(w.name)}</b> (${w.score})`).join(' · ')
         + '</span>' : '');
   prize.classList.add('on');
   const top = s.rows.filter(r=>r.rank <= s.size);
   const me  = s.rows.find(r=>r.me);
   const row = r => {
-    const pz = PRIZES_ON && r.rank <= 2 && r.score > 0;      // a score of 0 wins nothing
+    const pz = PRIZES_ON && r.rank <= 3 && r.score > 0;      // a score of 0 wins nothing
     return `<div class="lb-row${r.me?' me':''}${r.rank<=3?' top'+r.rank:''}">
       <span class="rk">#${r.rank}</span><span class="av">${esc(r.av || DEFAULT_AV)}</span>
       <span class="nm">${esc(r.name)}</span>${r.me?'<span class="you">(you)</span>':''}
-      ${pz ? `<span class="pz" title="On course for a ${r.rank===1?'Hellfire Missile':'Mortar Strike'}">${r.rank===1?'🚀':'💣'}</span>` : ''}
+      ${pz ? `<span class="pz" title="On course for ${['a Hellfire Missile','a Mortar Strike',WAR_THIRD_HEADS+" King's Heads"][r.rank-1]}">${['🚀','💣',KH][r.rank-1]}</span>` : ''}
       <span class="rt">${r.score}</span>
       <span class="rec">${r.wins}W ${r.losses}L ${r.draws}D</span>
       <span class="kl">${r.kills} ☠</span></div>`;
@@ -5683,7 +5690,8 @@ function announceWar(){
   if(!PRIZES_ON || !WAR) return;
   anncPush({id:'monthly-war-1', icon:'🏆',
     html:'<b>NEW: THE MONTHLY WAR.</b> Competitions and prizes, every month. Everyone\'s score starts at 0 on the 1st. '
-       + 'Finish the month <b>#1</b> and win a free 🚀 <b>Hellfire Missile</b>. Finish <b>#2</b> and win a 💣 <b>Mortar Strike</b>.',
+       + 'Finish the month <b>#1</b> and win a free 🚀 <b>Hellfire Missile</b>. Finish <b>#2</b> and win a 💣 <b>Mortar Strike</b>.'
+       + ` Finish <b>#3</b> and win ${KH} <b>${WAR_THIRD_HEADS} King's Heads</b>.`,
     cta:'See the standings ›', go:openWarBoard});
 }
 /* "You won" for every prize this account has been paid and not yet been told
@@ -5695,7 +5703,15 @@ async function announcePrizes(){
   catch(e){ console.warn('prizes unavailable', e); return; }
   for(const w of won){
     const m = /^(\d{4})-(\d{2})-(\d)$/.exec(w.id), pr = PRODUCTS[w.product];
-    if(!m || !pr) continue;
+    const pack = HEAD_PACKS[w.product];        // third place: a prize row that names a heads pack (backend/014)
+    if(!m || !(pr || pack)) continue;
+    if(pack){
+      anncPush({id:'prize-' + w.id, first:true, icon:'🎖️',
+        html:`<b>YOU WON.</b> You finished <b>#${m[3]}</b> in the ${MONTHS[+m[2] - 1]} War. `
+           + `${KH} <b>${WAR_THIRD_HEADS} King's Heads</b> are yours to spend in the Trophy Hall.`,
+        cta:'Open the Trophy Hall ›', go:()=>{ if(HALL_ON) openHall(); }});
+      continue;
+    }
     anncPush({id:'prize-' + w.id, first:true, icon:'🎖️',
       html:`<b>YOU WON.</b> You finished <b>#${m[3]}</b> in the ${MONTHS[+m[2] - 1]} War. A free ${pr.icon} <b>${pr.name}</b> `
          + 'is in your arsenal: five bot uses and one live charge.',
