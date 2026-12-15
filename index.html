@@ -162,7 +162,12 @@
   .radar::after{content:''; position:absolute; inset:0; background:conic-gradient(from 0deg, rgba(217,38,50,.55), transparent 25%); animation:spin 1.1s linear infinite; border-radius:50%;}
   @keyframes spin{to{transform:rotate(360deg)}}
   .mm-status{color:var(--dim); font-style:italic; min-height:20px;}
-  /* countdown ring — drains over the 15s search, then we fall back to a bot */
+  /* "+5 seconds" under the search, and the bonus line in the bot-game invite (backend/017) */
+  .mm-more{margin:6px 0 10px;}
+  .mm-more small{display:block; margin-top:6px; color:#7a636c; font-size:12px; font-style:italic;}
+  .inv-bonus{margin:0 0 12px; padding:9px 12px; border:1px solid var(--gold); border-radius:10px; background:rgba(0,0,0,.35); color:#ffe9b0; font-size:14.5px; line-height:1.45;}
+  .inv-bonus[hidden]{display:none;}
+  /* countdown ring — drains over the search (15s, 20s, or as long as "+5 seconds" made it), then we fall back to a bot */
   .mm-clock{position:relative; width:112px; height:112px; margin:16px auto 10px;}
   .mm-clock .ring{width:100%; height:100%; border-radius:50%;
     background:conic-gradient(var(--blood2) calc(var(--p)*1turn), #33222a 0);
@@ -699,7 +704,7 @@
 
   <div class="menu">
     <button class="mbtn primary" id="btn-bot"><span class="ic">🤖</span><span><b>Play vs Bot</b><span class="d">Fight the machine. Rated. Three difficulties.</span></span></button>
-    <button class="mbtn" id="btn-live"><span class="ic">⚔️</span><span><b>Live 1v1</b><span class="d">15s search for a live opponent near your rating. No one about? You get a bot. Rated either way.</span></span></button>
+    <button class="mbtn" id="btn-live"><span class="ic">⚔️</span><span><b>Live 1v1</b><span class="d">Searches for a live opponent near your rating: 15 seconds, or up to a minute if you ask for more. No one about? You get a bot. Rated either way.</span></span></button>
     <button class="mbtn" id="btn-timed"><span class="ic">⏳</span><span><b>Timed League</b><span class="d">Race the clock, 5 to 30 minutes. Miss a move and Death takes one of your pieces. Rated.</span></span></button>
     <button class="mbtn" id="btn-local"><span class="ic">🪑</span><span><b>Pass &amp; Play</b><span class="d">Two players, one screen. Unrated carnage.</span></span></button>
     <button class="mbtn" id="btn-hall" hidden><span class="ic">👑</span><span><b>Trophy Hall</b><span class="d" id="hall-teaser">Win a rated game and keep the king's head. Spend heads on army skins, finishing moves and weapons.</span></span></button>
@@ -917,6 +922,7 @@
       <div class="vs-x">VS</div>
       <div class="vs-p"><div class="av" id="mm-op-a">🥷</div><div class="nm" id="mm-op-n"></div><div class="rt" id="mm-op-r"></div></div>
     </div>
+    <div class="mm-more" id="mm-more-row"><button class="sbtn" id="mm-more">+5 seconds</button><small id="mm-more-sub"></small></div>
     <button class="linkish" id="mm-cancel">cancel search</button>
   </div>
 </div>
@@ -1044,6 +1050,7 @@
     <h2>⚔️ SOMEONE'S IN THE ARENA</h2>
     <p class="sub" id="inv-sub">A real opponent is looking for a match right now.</p>
     <div class="acct-state" id="inv-state"></div>
+    <div class="inv-bonus" id="inv-bonus" hidden></div>
     <div class="go-btns">
       <button class="go" id="inv-yes">✅ LEAVE THE BOT — FIGHT THEM</button>
       <button class="sbtn" id="inv-no" style="font-size:16px">❌ Stay in this game</button>
@@ -1428,6 +1435,7 @@ const Local = {
   /* Offline there is no arena to watch. */
   watchArena(){ return Promise.resolve(null); },
   acceptInvite(){ return Promise.resolve(null); },
+  inviteBonus(){ return Promise.resolve(0); },
   leaveArena(){ return Promise.resolve(); },
 };
 
@@ -2303,13 +2311,27 @@ function makeSupabaseBackend(){
     /* The green tick. Returns null when the searcher gave up first, which is
        common and must not be dressed up as a match. */
     async acceptInvite(tc){
-      const {data, error} = await sb.rpc('gc_accept_invite', tc ? {p_tc: tc} : {});   // their clock, or none
+      const args = tc ? {p_tc: tc} : {};                                // their clock, or none
+      /* gc_take_invite (017) is gc_accept_invite plus the bonus for leaving
+         a bot game; a server from before it still pairs, and pays nothing. */
+      let {data, error} = await sb.rpc('gc_take_invite', args);
+      if(noSuchRpc(error)) ({data, error} = await sb.rpc('gc_accept_invite', args));
       if(error) throw error;
       const r = Array.isArray(data) ? data[0] : data;
       return r && r.out_match_id
-        ? ugcOpp({matchId:r.out_match_id, color:r.out_color, id:r.out_opp_id,
-           name:r.out_opp_name, av:r.out_opp_avatar, rating:r.out_opp_rating})
+        ? {...ugcOpp({matchId:r.out_match_id, color:r.out_color, id:r.out_opp_id,
+             name:r.out_opp_name, av:r.out_opp_avatar, rating:r.out_opp_rating}),
+           bonus: r.out_bonus|0}
         : null;
+    },
+
+    /* What taking an invite would pay this player right now: 4 or 0 (017).
+       The pop-up only promises what this says. */
+    async inviteBonus(){
+      const {data, error} = await sb.rpc('gc_invite_bonus');
+      if(noSuchRpc(error)) return 0;
+      if(error) throw error;
+      return data|0;
     },
 
     /* The top of the ladder, sized by the server — top 3, then 10, 50 and 100
@@ -4344,6 +4366,7 @@ function startGame(opts){
   saveGame();
   startRelay();
   openBotTicket();
+  if(G.mode === 'bot') startArenaWatch();          // real players first: every bot game stands by (017)
   fetchOppLoadout();
   maybeBotMove();
 }
@@ -4420,6 +4443,7 @@ function restoreGame(s){
   }
   runClock();
   startRelay();
+  startArenaWatch();                               // a bot game that was restored stands by too
   maybeBotMove();        // if it was the opponent's move when you left, they play now
   return true;
 }
@@ -6810,11 +6834,19 @@ $('#bot-go').onclick = ()=>{
 };
 
 /* =====================================================================
-   LIVE MATCHMAKING — search a real queue for 15s, then fall back to a bot.
+   LIVE MATCHMAKING — search a real queue, then fall back to a bot.
+   The search runs 15 seconds on a quiet battlefield and 20 when more than
+   two warriors are on it; "+5 seconds" stretches it, to a minute at most.
    The population is small early on, so an empty arena is the normal case:
    nobody waits longer than the countdown, and nobody gets a fake human.
 ===================================================================== */
-const MM_SEARCH_SECS = 15;
+const MM_SEARCH_SECS = 15;       // the search on a quiet battlefield
+const MM_BUSY_SECS = 20;         // ...and when more than two warriors are on it
+const MM_MORE_SECS = 5;          // one press of "+5 seconds"
+const MM_MAX_SECS = 60;          // the longest a search runs, however often it is pressed
+let mmTotal = MM_SEARCH_SECS;    // this search's whole length so far: what the ring drains over
+/* presence counts everyone with the game open, this player included */
+const mmBaseSecs = () => presence && presence.count > 2 ? MM_BUSY_SECS : MM_SEARCH_SECS;
 
 /* ---- BACKEND SEAM ---------------------------------------------------
    Join the matchmaking queue and resolve with the opponent the moment the
@@ -6832,7 +6864,7 @@ const findLiveOpponent = (signal, tc, onOffer) => Backend.findOpponent(signal, t
 function setMmClock(left){
   left = Math.max(0, left);
   $('#mm-num').textContent = left;
-  $('#mm-ring').style.setProperty('--p', left / MM_SEARCH_SECS);
+  $('#mm-ring').style.setProperty('--p', Math.min(1, left / mmTotal));
   $('#mm-clock').classList.toggle('urgent', left <= 5);
 }
 
@@ -6841,18 +6873,21 @@ function setMmClock(left){
    the server (it waits however long that takes: giving up then could start a
    bot game on top of a live match). */
 const MM_OFFER_HOLD = 30;
-function countdown(secs, signal, onTick, held){
+/* `ctl`: the caller's handle on a running count. ctl.add(n) puts n seconds
+   back on it ("+5 seconds"); it is null once the count is over. */
+function countdown(secs, signal, onTick, held, ctl){
   return new Promise(resolve=>{
     let left = secs, waited = 0;
+    if(ctl) ctl.add = n => { left += n; onTick(left); };
     onTick(left);
     const id = setInterval(()=>{
       const h = held ? held() : 0;
       if(h === 2 || (h === 1 && waited < MM_OFFER_HOLD)){ if(h === 1) waited++; return; }
       onTick(--left);
       if(left <= 5 && left > 0) sfx.select();
-      if(left <= 0){ clearInterval(id); resolve(null); }
+      if(left <= 0){ clearInterval(id); if(ctl) ctl.add = null; resolve(null); }
     }, 1000);
-    signal.addEventListener('abort', ()=>{ clearInterval(id); resolve(null); }, {once:true});
+    signal.addEventListener('abort', ()=>{ clearInterval(id); if(ctl) ctl.add = null; resolve(null); }, {once:true});
   });
 }
 
@@ -6867,6 +6902,7 @@ async function presentMatch(signal, opp, mode, headline, note, tc){
   $('#mm-sub').style.display = 'none';
   $('#mm-clock').style.display = 'none';
   $('#mm-cancel').style.display = 'none';
+  $('#mm-more-row').style.display = 'none';
   $('#mm-note').textContent = note;
   $('#mm-me-a').textContent = P.avatar || DEFAULT_AV;
   $('#mm-me-n').textContent = P.username || 'You';
@@ -6892,6 +6928,11 @@ async function runMatchmaking(tc){
   const ac = mmAbort = new AbortController();
   const signal = ac.signal;
 
+  /* A search is not standing by. Stop a bot game's arena watch first, and
+     leave its queue row where it is: the search's own first poll takes it
+     over, and deleting it now could land after that poll. */
+  stopArenaWatch(true);
+
   openOv('#ov-mm');
   $('#mm-vs').classList.remove('on');
   $('#mm-clock').style.display = '';
@@ -6899,7 +6940,28 @@ async function runMatchmaking(tc){
   $('#mm-cancel').style.display = '';
   $('#mm-note').textContent = '';
   $('#mm-offer').hidden = true;
-  $('#mm-sub').textContent = 'Looking for a live opponent near your rating.' + (tc ? ` Timed League: ${tcLabel(tc)}.` : '');
+  /* How long: 15 seconds on a quiet battlefield, 20 when more than two
+     warriors are on it, and five more for every press of the button, up to
+     a minute in all. Then the bot. */
+  mmTotal = mmBaseSecs();
+  const cd = {add:null};
+  $('#mm-sub').textContent = 'Looking for a live opponent near your rating.'
+    + (tc ? ` Timed League: ${tcLabel(tc)}.` : '')
+    + (mmTotal > MM_SEARCH_SECS ? ` ${presence.count} warriors are on the battlefield, so the search runs ${MM_BUSY_SECS} seconds.` : '')
+    + (ONLINE ? ' Warriors in bot games are being asked too.' : '');
+  const paintMore = ()=>{
+    const full = mmTotal >= MM_MAX_SECS;
+    $('#mm-more').disabled = full;
+    $('#mm-more-sub').textContent = full ? `That is the longest a search runs: ${MM_MAX_SECS} seconds.`
+      : `Wait longer for a real player. Up to ${MM_MAX_SECS} seconds in all.`;
+  };
+  $('#mm-more-row').style.display = '';
+  paintMore();
+  $('#mm-more').onclick = ()=>{
+    if(signal.aborted || !cd.add || mmTotal >= MM_MAX_SECS) return;
+    const n = Math.min(MM_MORE_SECS, MM_MAX_SECS - mmTotal);
+    mmTotal += n; cd.add(n); paintMore(); sfx.ui();
+  };
 
   /* CLOCK OFFER. When the only other warrior in the arena picked a different
      clock, both are asked whether they will play the other's. Whoever says
@@ -6958,11 +7020,16 @@ async function runMatchmaking(tc){
      bot-fallback presentation below. */
   const searchAC = new AbortController();
   signal.addEventListener('abort', ()=> searchAC.abort(), {once:true});
+  /* So does the count: left running after an opponent was found, it went on
+     ticking (and beeping) under the match. */
+  const cdAC = new AbortController();
+  signal.addEventListener('abort', ()=> cdAC.abort(), {once:true});
 
   const opp = await Promise.race([
     findLiveOpponent(searchAC.signal, tc, showOffer),
-    countdown(MM_SEARCH_SECS, signal, setMmClock, ()=> joining ? 2 : offer ? 1 : 0),
+    countdown(mmTotal, cdAC.signal, setMmClock, ()=> joining ? 2 : offer ? 1 : 0, cd),
   ]);
+  cdAC.abort();
   clearInterval(cyc);
   hideOffer();
   if(signal.aborted) return;                   // player cancelled the search
@@ -6991,14 +7058,16 @@ async function runMatchmaking(tc){
   /* ...and keep listening. Without this, the next person to search cannot see
      this player at all, and two people who each wanted a live match sit in
      separate bot games a few seconds apart. */
-  if(!signal.aborted) startArenaWatch();
+  /* startGame() already did: every bot game stands by now. */
 }
 
 /* =====================================================================
    ARENA WATCH — "someone just showed up".
 
-   Only ever runs during a bot game that happened *because* a live search
-   found nobody. The server will not auto-pair a watcher (gc_find_match
+   Runs during every online bot game (it used to be only the one a failed
+   live search fell back to): real players come first, and whoever leaves
+   their bot to take the fight is paid a small bonus (backend/017).
+   The server will not auto-pair a watcher (gc_find_match
    ignores open_to_invite rows), so nothing can drag this player into a real
    match without them tapping the tick.
 ===================================================================== */
@@ -7013,30 +7082,61 @@ function startArenaWatch(){
   arenaTick();
 }
 
-function stopArenaWatch(){
+/* `keepRow`: leave the queue row for a search that is about to take it over. */
+function stopArenaWatch(keepRow){
   if(!arenaWatch) return;
   clearInterval(arenaWatch.timer);
   arenaWatch = null;
-  try{ Backend.leaveArena(); }catch(e){}
+  if(inviteOpen){ closeOv('#ov-invite'); inviteOpen = false; }   // nobody is listening behind it any more
+  if(!keepRow){ try{ Backend.leaveArena(); }catch(e){} }
 }
 
 async function arenaTick(){
   const w = arenaWatch;
-  if(!w || w.busy || inviteOpen) return;
+  if(!w || w.busy || w.joining) return;
   /* gameToken moves on every startGame, so a rematch, a quit or an accepted
      invite all end the watch without needing their own teardown. */
   if(!G || G.over || G.mode !== 'bot' || gameToken !== w.token){ stopArenaWatch(); return; }
-  w.busy = true;
+  /* Alone on the battlefield, hardly anybody can be searching: ask the server
+     only every ten seconds. Not never: a searcher whose socket is down is not
+     in the count. (No count at all means our own socket is down, and then we
+     ask at the full rate.) An open pop-up keeps asking: its heartbeat is what
+     the server checks the bonus against. */
+  const alone = presence && presence.count != null && presence.count < 2;
+  if(!inviteOpen && alone && Date.now() - (w.last || 0) < 10000) return;
+  w.busy = true; w.last = Date.now();
   try{
     const foe = await Backend.watchArena();
-    if(foe && arenaWatch === w && !w.declined.has(foe.id) && !isBlocked(foe.id) && !inviteOpen) showInvite(foe);
+    if(arenaWatch !== w) return;
+    const fit = !!(foe && !w.declined.has(foe.id) && !isBlocked(foe.id));
+    if(inviteOpen){
+      /* The searcher gave up or was paired: don't let the pop-up promise a
+         fight that is gone. Two answers without them, not one. If somebody
+         else is searching by then, the pop-up asks about them instead. */
+      w.gone = foe && w.pending && foe.id === w.pending.id ? 0 : (w.gone|0) + 1;
+      if(w.gone >= 2 && !w.joining){
+        if(fit) paintInvite(foe);
+        else {
+          const name = w.pending && w.pending.name;
+          closeOv('#ov-invite'); inviteOpen = false; w.pending = null; w.gone = 0;
+          toast(`${name || 'They'} stopped searching. Still your move against the bot.`);
+        }
+      }
+    } else if(fit) showInvite(foe);
   }catch(e){ console.warn('arena watch failed', e); }
   finally{ if(arenaWatch === w) w.busy = false; }
 }
 
 function showInvite(foe){
   inviteOpen = true;
-  arenaWatch.pending = foe;
+  paintInvite(foe);
+  sfx.promote();
+  openOv('#ov-invite');
+}
+
+/* Who the pop-up is asking about, and what taking them would pay. */
+function paintInvite(foe){
+  arenaWatch.pending = foe; arenaWatch.gone = 0;
   $('#inv-sub').textContent = 'A real opponent is looking for a match right now.';
   const st = $('#inv-state');
   st.textContent = '';
@@ -7044,8 +7144,14 @@ function showInvite(foe){
   b.textContent = (foe.av || '\u{1F9DF}') + ' ' + foe.name;
   st.append(b, ' (' + foe.rating + ') is searching' + (foe.tc ? ' for a timed match: ' + tcLabel(foe.tc) : '') +
     '. Take the fight, or stay where you are.');
-  sfx.promote();
-  openOv('#ov-invite');
+  /* What the server would pay for taking this one, right now: 4 or nothing. */
+  const bo = $('#inv-bonus'), w = arenaWatch;
+  bo.hidden = true;
+  if(typeof Backend.inviteBonus === 'function') Backend.inviteBonus().then(n => {
+    if(arenaWatch !== w || !inviteOpen || !(n > 0)) return;
+    bo.textContent = `+${n} BONUS POINTS for taking the fight, win or lose: on your rating and your Monthly War score.`;
+    bo.hidden = false;
+  }).catch(e => console.warn('bonus check failed', e));
 }
 
 $('#inv-no').onclick = ()=>{
@@ -7062,6 +7168,8 @@ $('#inv-yes').onclick = async function(){
   const label = this.textContent;
   this.disabled = true; this.textContent = 'JOINING\u2026';
   const tc = (arenaWatch && arenaWatch.pending && arenaWatch.pending.tc) || null;   // their clock comes with them
+  const asked = arenaWatch && arenaWatch.pending ? arenaWatch.pending.id : null;
+  if(arenaWatch) arenaWatch.joining = true;        // the watch holds still while the server seats us
   let m = null;
   try{ m = await Backend.acceptInvite(tc); }
   catch(e){ console.error('accept invite failed', e); }
@@ -7072,14 +7180,18 @@ $('#inv-yes').onclick = async function(){
 
   if(!m){
     toast('They found someone else first. Still your move against the bot.');
+    startArenaWatch();                               // the next searcher still gets to ask
+    if(arenaWatch && asked) arenaWatch.declined.add(asked);   // ...but not the one who just slipped away
     return;
   }
   /* Walking out of a bot game costs nothing: no result is submitted, so no
      rating and no body count changes hands. */
+  if(m.bonus > 0){ P.rating = (P.rating|0) + m.bonus; refreshHome(); }   // the server already added it (017)
   clearSavedGame();
   startGame({mode:'live', opp:{name:m.name, av:m.av, rating:m.rating, id:m.id},
              matchId:m.matchId, playerColor:m.color, tc});
-  toast('Live match \u2014 good hunting.');
+  toast(m.bonus > 0 ? `Live match \u2014 good hunting. +${m.bonus} bonus points for leaving the bot.` : 'Live match \u2014 good hunting.');
+  if(m.bonus > 0) refreshWar().catch(()=>{});
 };
 
 $('#btn-live').onclick = ()=>{
