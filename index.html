@@ -1722,9 +1722,8 @@ const weaponHeads = (product, paid) => Math.min(WEAPON_HEADS[product] || 0, Math
    tellable apart when both players wear the same one. Each palette is the six
    stops of the lathe gradient (see #gcW) and then the outline colour. */
 const SKINS = {
-  skin_frost:  {name:'Frostbite',   price:75, d:'Carved from glacier ice. Cold to the touch, colder to face.',
-                w:['#7fb4d9','#d9f1ff','#ffffff','#bfe3f7','#6aa3cc','#a9d4ee','#0d2a40'],
-                b:['#05101f','#1c4670','#2a629a','#123358','#050d1a','#173a60','#9fd4ff']},
+  /* skin_frost (Frostbite) was taken out on 2026-12-19 (backend/024). An id
+     that is not in this table is simply not worn: see cleanLoad. */
   skin_toxic:  {name:'Toxic Waste', price:75, d:'Glows in the dark. Do not lick the pieces.',
                 w:['#6f9d1c','#d8ff6a','#f4ffc2','#b9ef3a','#5c8a12','#a4d82c','#16260a'],
                 b:['#06140a','#1d4a22','#2c6b2f','#123016','#040d06','#1a3d1d','#9dff5a'],
@@ -1751,14 +1750,14 @@ const SKINS = {
 /* Finishing moves. `verb` is what the kill feed says happened. The animation
    for each lives in XKILLS, next to the six the pieces are born with. */
 const MOVES = {
-  kill_crossbow: {name:'Crossbow',      icon:'🏹', price:75, verb:'SKEWERED',     d:'One bolt, straight through, and out the other side.'},
-  kill_sniper:   {name:'Sniper Rifle',  icon:'🎯', price:100, verb:'SNIPED',       d:'A red dot, a long breath, and a head that is no longer there.'},
-  kill_acid:     {name:'Acid Flask',    icon:'🧪', price:125, verb:'DISSOLVED',    d:'One throw. They melt into a puddle that stays on the board.'},
-  kill_flame:    {name:'Flamethrower',  icon:'🔥', price:150, verb:'TORCHED',      d:'A river of fire. Nothing left but ash and a scorch mark.'},
-  kill_saw:      {name:'Chainsaw',      icon:'🪚', price:200, verb:'SAWED IN HALF', d:'Up close, loud, and straight down the middle.'},
-  kill_smite:    {name:'Wrath of God',  icon:'⚡', price:250, verb:'SMITTEN',      d:'Lightning from a clear sky. The heavens pick a side.'},
+  kill_crossbow: {name:'Crossbow',      icon:'🏹', price:25, verb:'SKEWERED',     d:'One bolt, straight through, and out the other side.'},
+  kill_sniper:   {name:'Sniper Rifle',  icon:'🎯', price:50, verb:'SNIPED',       d:'A red dot, a long breath, and a head that is no longer there.'},
+  kill_acid:     {name:'Acid Flask',    icon:'🧪', price:75, verb:'DISSOLVED',    d:'One throw. They melt into a puddle that stays on the board.'},
+  kill_flame:    {name:'Flamethrower',  icon:'🔥', price:100, verb:'TORCHED',      d:'A river of fire. Nothing left but ash and a scorch mark.'},
+  kill_saw:      {name:'Chainsaw',      icon:'🪚', price:150, verb:'SAWED IN HALF', d:'Up close, loud, and straight down the middle.'},
+  kill_smite:    {name:'Wrath of God',  icon:'⚡', price:200, verb:'SMITTEN',      d:'Lightning from a clear sky. The heavens pick a side.'},
 };
-const HEAD_PRICE = {mortar:75, hellfire:200, nuke:500};     // five heads per dollar of list price (backend/023; the server's list wins)
+const HEAD_PRICE = {mortar:50, hellfire:100, nuke:200};     // backend/023 sets these; the server's list wins
 const DEFAULT_MOVE = {p:'Trench Dagger', n:'War Steed', b:'Machine Gun', r:'Rocket Launcher',
                       q:"Executioner's Blade", k:'Flintlock Pistol'};
 const PIECE_KEYS = ['p', 'n', 'b', 'r', 'q', 'k'];
