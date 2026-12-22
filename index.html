@@ -339,6 +339,8 @@
   .kh .pcs{width:100%; height:100%; transition:none; stroke:#3a2204; stroke-width:1.2;}
   #home-heads{color:var(--gold); font-weight:bold; white-space:nowrap;}
   #home-bonus{color:var(--gold); margin-top:3px;}
+#live-heads{color:var(--gold); font-style:normal; display:block; margin-top:2px;}
+#live-heads[hidden]{display:none;}
   #home-bonus[hidden], #get-app[hidden]{display:none;}
   .hall-wrap{max-width:760px; margin:8px auto 40px; padding:0 2px;}
   .hall-bal{display:flex; align-items:center; justify-content:center; gap:14px; background:linear-gradient(180deg,#2a1c08,#17100a); border:1px solid #8a5a12; border-radius:14px; padding:14px 18px; margin:10px auto 6px; width:fit-content; max-width:100%;}
@@ -864,7 +866,7 @@
 
   <div class="menu">
     <button class="mbtn primary" id="btn-bot"><span class="ic">🤖</span><span><b>Play vs Bot</b><span class="d">Fight the machine. Rated. Three difficulties.</span></span></button>
-    <button class="mbtn" id="btn-live"><span class="ic">⚔️</span><span><b>Live 1v1</b><span class="d">Searches for a live opponent near your rating: 15 seconds, or up to a minute if you ask for more. No one about? You get a bot. Rated either way.</span></span></button>
+    <button class="mbtn" id="btn-live"><span class="ic">⚔️</span><span><b>Live 1v1</b><span class="d">Searches for a live opponent near your rating: 15 seconds, or up to a minute if you ask for more. No one about? You get a bot. Rated either way.<b id="live-heads" hidden></b></span></span></button>
     <button class="mbtn" id="btn-daily" hidden><span class="ic">📮</span><span><b>Turn-Based Matches</b><span class="d" id="daily-teaser">Play a real opponent at your own pace: up to three days a move. Rated.</span></span><span class="mbtn-badge" id="daily-badge"></span></button>
     <button class="mbtn" id="btn-timed"><span class="ic">⏳</span><span><b>Timed League</b><span class="d">Race the clock, 5 to 30 minutes. Miss a move and Death takes one of your pieces. Rated.</span></span></button>
     <button class="mbtn" id="btn-local"><span class="ic">🪑</span><span><b>Pass &amp; Play</b><span class="d">Two players, one screen. Unrated carnage.</span></span></button>
@@ -1009,7 +1011,7 @@
   <div class="hall-wrap">
     <div class="lb-head"><div class="big-r">👑 THE TROPHY HALL</div></div>
     <div class="hall-bal"><span id="hall-kh"></span><span class="n" id="hall-heads">0</span>
-      <span class="t"><b>KING'S HEADS</b>One for every rated win: you keep the head of the king you beat. A nuked king leaves nothing to keep.</span></div>
+      <span class="t"><b>KING'S HEADS</b>One for every rated win: you keep the head of the king you beat.<span id="hall-live-note"></span> A nuked king leaves nothing to keep.</span></div>
     <div class="hall-buy" id="hall-buy" hidden><button class="hbtn" id="btn-hall-heads">GET MORE KING'S HEADS</button></div>
     <div class="lb-note" id="hall-note"></div>
     <div id="hall-body">
@@ -1839,7 +1841,8 @@ const WEAPON_HEADS = {nuke:100, hellfire:40, mortar:15};       // at list price:
 const weaponHeads = (product, paid) => Math.min(WEAPON_HEADS[product] || 0, Math.floor(paid));
 
 /* --- King's Heads and the Trophy Hall (backend/010_kings_heads.sql) ---------
-   A rated win pays one King's Head. Heads buy army skins, finishing moves and
+   A rated win pays one King's Head (a live win over a real player pays what
+   the server's live_win says, two since backend/036). Heads buy army skins, finishing moves and
    the Black Market's weapons (ten heads a dollar). The ids and prices here
    mirror gc_shop_items; the server's price list wins (gc_locker sends it) and
    a purchase is refused if the two disagree, never charged at another price.
@@ -6375,9 +6378,14 @@ async function showHeadResult(res, won, nuked, before){
   const got = (P.heads|0) - before;
   /* The first win of the day pays extra (031). A ticket says so; a live match
      is read off the balance, which the locker has just re-read. */
-  const bonus = res.ticket ? (res.bonus|0) : ((P.bonus|0) > 0 && got === 1 + (P.bonus|0) ? P.bonus|0 : 0);
+  /* A live win over a real player pays more than one (036); a turn-based
+     match and a bot pay one. */
+  const base = (!res.ticket && !g.daily) ? liveHeads() : 1;
+  const bonus = res.ticket ? (res.bonus|0) : ((P.bonus|0) > 0 && got === base + (P.bonus|0) ? P.bonus|0 : 0);
+  const real = base > 1 && got - bonus === base;
   if(got > 0) el.innerHTML = `${KH} <b>+${got} King's Head${got === 1 ? '' : 's'}</b>`
-    + (bonus > 0 && got > bonus ? ` · 1 for the king, ${bonus} for your first win today` : '')
+    + (bonus > 0 && got > bonus ? ` · ${got - bonus} for ${real ? 'beating a real player' : 'the king'}, ${bonus} for your first win today`
+       : real ? ` · ${base === 2 ? 'double ' : ''}for beating a real player` : '')
     + ` · you hold ${P.heads|0}`;
   else if(nuked) el.textContent = "No King's Head: a nuke leaves nothing to keep.";
   else return;
@@ -6395,6 +6403,7 @@ async function refreshLocker(){
   P.heads = l.heads|0;
   P.bonus = l.bonus|0;                 // heads for the first win of the UTC day (031); 0 on a server without it
   P.bonusOpen = !!l.bonus_open;        // not taken yet today
+  P.liveWin = Math.max(1, l.live_win|0);   // heads for a live win over a real player (036); 1 on a server without it
   P.items = Array.isArray(l.items) ? l.items : [];
   P.loadout = cleanLoad(l.loadout);
   SHOP = {};
@@ -6409,15 +6418,20 @@ function renderHeads(){
   const hb = $('#home-bonus'), bonusOpen = HALL_ON && (P.bonus|0) > 0 && !!P.bonusOpen;
   hb.hidden = !bonusOpen;
   if(bonusOpen) hb.innerHTML = `${KH} First win today: <b>+${P.bonus|0} King's Heads</b>`;
+  const lw = HALL_ON ? liveHeads() : 1, lh = $('#live-heads');          // 036
+  lh.hidden = lw < 2;
+  lh.textContent = lw > 1 ? `Beat a real player and keep ${lw} King's Heads.` : '';
+  $('#hall-live-note').textContent = lw > 1 ? ` A live win over a real player pays ${lw}, up to three a day off the same opponent.` : '';
   refreshPacks();
   refreshStoreHeads();                     // the Black Market's rows name the price in heads once the shop has answered
   renderWeaponPromo();                     // its tiles show the price in heads once the shop has answered
   if(!HALL_ON) return;
   const n = P.heads|0;
   hh.innerHTML = ` · ${KH} ${n}`;
-  hh.title = (P.bonus|0) > 0
-    ? `King's Heads: one for every rated win, and ${P.bonus|0} more for your first win each day. Tap to spend them.`
-    : "King's Heads: one for every rated win. Tap to spend them.";
+  hh.title = "King's Heads: one for every rated win"
+    + (lw > 1 ? `, ${lw} for a live win over a real player` : '')
+    + ((P.bonus|0) > 0 ? `, and ${P.bonus|0} more for your first win each day` : '')
+    + '. Tap to spend them.';
   $('#hall-teaser').textContent = n > 0
     ? `You hold ${n} King's Head${n === 1 ? '' : 's'}. Spend them on army skins, finishing moves and weapons.`
     : "Win a rated game and keep the king's head. Spend heads on army skins, finishing moves and weapons.";
@@ -6564,6 +6578,18 @@ function announceHeads(){
     html:"<b>NEW: KING'S HEADS.</b> Win a rated game and you keep the head of the king you beat. "
        + 'Spend heads in the <b>Trophy Hall</b> on army skins, new finishing moves like the crossbow and the chainsaw, and weapons.',
     cta:'Open the Trophy Hall ›', go:openHall});
+}
+
+/* What a live win over a real player pays (backend/036). */
+function liveHeads(){ return Math.max(1, P.liveWin|0); }
+/* The news of it, once, to everybody, and only from a server that pays it. */
+function announceLiveHeads(){
+  const n = liveHeads();
+  if(!HALL_ON || n < 2) return;
+  anncPush({id:'live-heads-1', first:true, icon:'⚔️',
+    html:`<b>NEW: ${n === 2 ? 'DOUBLE' : n + 'x'} KING'S HEADS FOR BEATING REAL PLAYERS.</b> Win a live match against a real player `
+       + `and you keep <b>${n} King's Heads</b>. A win over a bot still pays 1. Bring a friend and challenge them to a live match.`,
+    cta:'Play Live 1v1 ›', go:()=>{ anncClose(); $('#btn-live').onclick(); }});
 }
 
 /* ---------------- announcements ----------------
@@ -9980,6 +10006,7 @@ if(typeof Chess === 'undefined'){
     refreshLocker().then(()=>{                // King's Heads: balance, trophies, what is equipped
       if(G && !G.over){ setLoadouts(); reskin(); }   // a resumed game was dressed from the cache
       announceHeads();
+      announceLiveHeads();                    // a live win over a real player pays double (036)
     });
     announcePrizes();                         // "you won" for a prize paid since the last visit
     announceGifts();                          // a gift sent since the last visit (016)
