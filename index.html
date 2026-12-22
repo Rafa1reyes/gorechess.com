@@ -1662,7 +1662,7 @@ const Local = {
   /* Offline there is no arena to watch. */
   watchArena(){ return Promise.resolve(null); },
   acceptInvite(){ return Promise.resolve(null); },
-  inviteBonus(){ return Promise.resolve(0); },
+  inviteOffer(){ return Promise.resolve({rating:0, war:0}); },
   leaveArena(){ return Promise.resolve(); },
   /* Offline there is no board, no friends and nobody to challenge (018).
      socialInbox's null is what keeps SOCIAL_ON false. */
@@ -2562,26 +2562,36 @@ function makeSupabaseBackend(){
        common and must not be dressed up as a match. */
     async acceptInvite(tc){
       const args = tc ? {p_tc: tc} : {};                                // their clock, or none
-      /* gc_take_invite (017) is gc_accept_invite plus the bonus for leaving
-         a bot game; a server from before it still pairs, and pays nothing. */
-      let {data, error} = await sb.rpc('gc_take_invite', args);
+      /* gc_take_fight (027) is gc_accept_invite plus what winning the bot
+         game being left would have paid, on the rating and on the month.
+         gc_take_invite (017) answers with one number for both; a server from
+         before either still pairs, and pays nothing. */
+      let {data, error} = await sb.rpc('gc_take_fight', args);
+      if(noSuchRpc(error)) ({data, error} = await sb.rpc('gc_take_invite', args));
       if(noSuchRpc(error)) ({data, error} = await sb.rpc('gc_accept_invite', args));
       if(error) throw error;
       const r = Array.isArray(data) ? data[0] : data;
       return r && r.out_match_id
         ? {...ugcOpp({matchId:r.out_match_id, color:r.out_color, id:r.out_opp_id,
              name:r.out_opp_name, av:r.out_opp_avatar, rating:r.out_opp_rating}),
-           bonus: r.out_bonus|0}
+           bonus: r.out_bonus|0,
+           bonusWar: (r.out_bonus_war == null ? r.out_bonus : r.out_bonus_war)|0}
         : null;
     },
 
-    /* What taking an invite would pay this player right now: 4 or 0 (017).
-       The pop-up only promises what this says. */
-    async inviteBonus(){
-      const {data, error} = await sb.rpc('gc_invite_bonus');
-      if(noSuchRpc(error)) return 0;
+    /* What taking an invite would pay this player right now: what winning
+       the bot game they are in would pay, on the rating and on the Monthly
+       War (027), or nothing. The pop-up only promises what this says. */
+    async inviteOffer(){
+      let {data, error} = await sb.rpc('gc_invite_offer');
+      if(noSuchRpc(error)){                               // a server from before 027: one number for both
+        ({data, error} = await sb.rpc('gc_invite_bonus'));
+        if(noSuchRpc(error)) return {rating:0, war:0};
+        if(error) throw error;
+        return {rating: data|0, war: data|0};
+      }
       if(error) throw error;
-      return data|0;
+      return {rating: (data && data.rating)|0, war: (data && data.war)|0};
     },
 
     /* The top of the ladder, sized by the server — top 3, then 10, 50 and 100
@@ -8473,7 +8483,8 @@ async function runMatchmaking(tc){
 
    Runs during every online bot game (it used to be only the one a failed
    live search fell back to): real players come first, and whoever leaves
-   their bot to take the fight is paid a small bonus (backend/017).
+   their bot to take the fight is paid what winning that bot game would have
+   paid (backend/027; a flat 4 points under 017).
    The server will not auto-pair a watcher (gc_find_match
    ignores open_to_invite rows), so nothing can drag this player into a real
    match without them tapping the tick.
@@ -8551,14 +8562,28 @@ function paintInvite(foe){
   b.textContent = (foe.av || '\u{1F9DF}') + ' ' + foe.name;
   st.append(b, ' (' + foe.rating + ') is searching' + (foe.tc ? ' for a timed match: ' + tcLabel(foe.tc) : '') +
     '. Take the fight, or stay where you are.');
-  /* What the server would pay for taking this one, right now: 4 or nothing. */
+  /* What the server would pay for taking this one, right now: what beating
+     this bot would have paid, or nothing. */
   const bo = $('#inv-bonus'), w = arenaWatch;
   bo.hidden = true;
-  if(typeof Backend.inviteBonus === 'function') Backend.inviteBonus().then(n => {
-    if(arenaWatch !== w || !inviteOpen || !(n > 0)) return;
-    bo.textContent = `+${n} BONUS POINTS for taking the fight, win or lose: on your rating and your Monthly War score.`;
+  if(typeof Backend.inviteOffer === 'function') Backend.inviteOffer().then(o => {
+    const r = (o && o.rating)|0, m = (o && o.war)|0;
+    if(arenaWatch !== w || !inviteOpen || !(r > 0 || m > 0)) return;
+    bo.textContent = r === m
+      ? `+${r} BONUS POINTS for taking the fight, win or lose: what beating this bot would have paid, on your rating and your Monthly War score.`
+      : `${bonusText(r, m).toUpperCase()} for taking the fight, win or lose: what beating this bot would have paid.`;
     bo.hidden = false;
   }).catch(e => console.warn('bonus check failed', e));
+}
+
+/* The bonus in words: one number when the rating and the month get the same,
+   both named when they differ (they drift apart as a player's two totals do). */
+function bonusText(r, m){
+  r = r|0; m = m|0;
+  if(r > 0 && m > 0) return r === m ? `+${r} bonus points` : `+${r} rating and +${m} Monthly War points`;
+  if(r > 0) return `+${r} rating points`;
+  if(m > 0) return `+${m} Monthly War points`;
+  return '';
 }
 
 $('#inv-no').onclick = ()=>{
@@ -8593,12 +8618,13 @@ $('#inv-yes').onclick = async function(){
   }
   /* Walking out of a bot game costs nothing: no result is submitted, so no
      rating and no body count changes hands. */
-  if(m.bonus > 0){ P.rating = (P.rating|0) + m.bonus; refreshHome(); }   // the server already added it (017)
+  if(m.bonus > 0){ P.rating = (P.rating|0) + m.bonus; refreshHome(); }   // the server already added it (027)
   clearSavedGame();
   startGame({mode:'live', opp:{name:m.name, av:m.av, rating:m.rating, id:m.id},
              matchId:m.matchId, playerColor:m.color, tc});
-  toast(m.bonus > 0 ? `Live match \u2014 good hunting. +${m.bonus} bonus points for leaving the bot.` : 'Live match \u2014 good hunting.');
-  if(m.bonus > 0) refreshWar().catch(()=>{});
+  const won = bonusText(m.bonus, m.bonusWar);
+  toast(won ? `Live match \u2014 good hunting. ${won} for leaving the bot.` : 'Live match \u2014 good hunting.');
+  if(m.bonusWar > 0) refreshWar().catch(()=>{});
 };
 
 $('#btn-live').onclick = ()=>{
