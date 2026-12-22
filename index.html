@@ -660,6 +660,13 @@
   .fr-btn.deny{color:var(--blood2);}
   .fr-btn.muted{color:var(--dim);}
   .fr-btn.ghost{border-color:var(--gold); color:var(--gold); background:none;}
+  /* turn-based matches (033) */
+  .daily-modal{max-width:460px; width:100%;}
+  #daily-list{margin:14px 0 6px; max-height:46vh; overflow-y:auto; text-align:left;}
+  .fr-card.daily-mine{border-color:#2e6b30;}
+  .fr-card.daily-done{cursor:default; opacity:.8;}
+  .fr-card.daily-done:hover{border-color:#382630; transform:none;}
+  .daily-h{color:var(--dim); letter-spacing:2px; font-size:11.5px; margin:10px 2px 2px;}
 
   /* profile modal */
   .prof-av{font-size:58px; line-height:1; margin-bottom:4px;}
@@ -848,6 +855,7 @@
   <div class="menu">
     <button class="mbtn primary" id="btn-bot"><span class="ic">🤖</span><span><b>Play vs Bot</b><span class="d">Fight the machine. Rated. Three difficulties.</span></span></button>
     <button class="mbtn" id="btn-live"><span class="ic">⚔️</span><span><b>Live 1v1</b><span class="d">Searches for a live opponent near your rating: 15 seconds, or up to a minute if you ask for more. No one about? You get a bot. Rated either way.</span></span></button>
+    <button class="mbtn" id="btn-daily" hidden><span class="ic">📮</span><span><b>Turn-Based Matches</b><span class="d" id="daily-teaser">Play a real opponent at your own pace: up to three days a move. Rated.</span></span><span class="mbtn-badge" id="daily-badge"></span></button>
     <button class="mbtn" id="btn-timed"><span class="ic">⏳</span><span><b>Timed League</b><span class="d">Race the clock, 5 to 30 minutes. Miss a move and Death takes one of your pieces. Rated.</span></span></button>
     <button class="mbtn" id="btn-local"><span class="ic">🪑</span><span><b>Pass &amp; Play</b><span class="d">Two players, one screen. Unrated carnage.</span></span></button>
     <button class="mbtn" id="btn-hall" hidden><span class="ic">👑</span><span><b>Trophy Hall</b><span class="d" id="hall-teaser">Win a rated game and keep the king's head. Spend heads on army skins, finishing moves and weapons.</span></span></button>
@@ -1284,6 +1292,25 @@
 <!-- Challenging an ally (backend/018). No [data-close] on purpose: while it
      waits, a poll is running that only its own buttons may stop, and a
      challenge hidden behind a backdrop click would still be live. -->
+<!-- Turn-based matches (backend/033): the list of the player's matches. -->
+<div class="overlay" id="ov-daily">
+  <div class="modal daily-modal">
+    <h2>📮 TURN-BASED MATCHES</h2>
+    <p class="sub" id="daily-sub">Move when you can. Each move has up to three days. Rated.</p>
+    <div class="fr-list" id="daily-list"></div>
+    <button class="go" id="daily-new">CHALLENGE SOMEONE</button><br>
+    <button class="linkish" data-close>close</button>
+  </div>
+</div>
+<!-- Someone followed a challenge link (033). A decision: only its two buttons answer it. -->
+<div class="overlay" id="ov-link">
+  <div class="modal">
+    <h2 id="link-title">⚔️ YOU ARE CHALLENGED</h2>
+    <p class="sub" id="link-sub"></p>
+    <button class="go" id="link-yes">ACCEPT</button><br>
+    <button class="linkish" id="link-no">not now</button>
+  </div>
+</div>
 <div class="overlay" id="ov-chal">
   <div class="modal">
     <h2 id="chal-title">⚔️ CHALLENGE</h2>
@@ -1291,6 +1318,7 @@
       <p class="sub">They get 60 seconds to answer.</p>
       <select id="chal-tc" class="chal-sel" aria-label="Clock"></select>
       <button class="go" id="chal-send">SEND</button><br>
+      <button class="linkish" id="chal-daily" hidden>or play turn-based: three days a move</button><br>
       <button class="linkish" id="chal-cancel">cancel</button>
     </div>
     <div id="chal-wait" hidden>
@@ -1719,6 +1747,13 @@ const Local = {
   socialInbox(){ return Promise.resolve(null); },
   challengeAnswer(){ return Promise.resolve(null); },
   challengeState(){ return Promise.resolve(null); },
+  /* Offline there are no turn-based matches and no challenge links (033).
+     myMatches' null is what keeps the feature hidden. */
+  myMatches(){ return Promise.resolve(null); },
+  linkMake(){ return Promise.resolve(null); },
+  linkPeek(){ return Promise.resolve(null); },
+  linkTake(){ return Promise.resolve({ok:false, reason:'offline'}); },
+  dailyStart(){ return Promise.resolve({ok:false, reason:'offline'}); },
 };
 
 /* =====================================================================
@@ -1984,6 +2019,18 @@ const EMAIL_RETURN_URL = IOS_APP ? 'https://gorechess.com/' : RETURN_URL;
    can tell "they just came back from the email" from an ordinary page load. */
 const CAME_FROM_LINK = /access_token=|[?&#]type=(signup|magiclink|email_change|recovery)/
   .test(location.hash + location.search);
+/* A challenge link (033): https://gorechess.com/?c=<code>. The code is kept
+   for this tab only and taken out of the address bar straight away; the
+   question itself waits until the home page is quiet (linkArrive). */
+const LINK = {code:null, name:''};
+(()=>{
+  const m = /[?&]c=([0-9a-fA-F]{12})(?:[&#]|$)/.exec(location.search);
+  try{
+    if(m) sessionStorage.setItem('gorechess_link', m[1].toLowerCase());
+    LINK.code = sessionStorage.getItem('gorechess_link');
+  }catch(e){ LINK.code = m ? m[1].toLowerCase() : null; }
+  if(m && !CAME_FROM_LINK){ try{ history.replaceState(null, '', RETURN_URL); }catch(e){} }
+})();
 
 function makeSupabaseBackend(){
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
@@ -2846,8 +2893,53 @@ function makeSupabaseBackend(){
       const r = Array.isArray(data) ? data[0] : data;
       return r && r.out_status ? {status:r.out_status, match:pairedOpp(r)} : null;
     },
+    /* Turn-based matches and challenge links (033). myMatches answers null
+       on a server without 033, and the page then shows none of it. */
+    async myMatches(){
+      const {data, error} = await sb.rpc('gc_my_matches');
+      if(noSuchRpc(error)) return null;
+      if(error) throw error;
+      if(!data) return null;
+      const arr = a => (Array.isArray(a) ? a : []);
+      return {secs: data.secs|0 || 259200,
+              matches: arr(data.matches).map(m => ({...dailySeat(m), plies:m.plies|0, myTurn:!!m.my_turn, left:m.left|0})).filter(m => m.matchId),
+              done: arr(data.done).map(m => ({...dailySeat(m), result:m.result || null, cause:m.cause || ''})).filter(m => m.matchId)};
+    },
+    async linkMake(){
+      const {data, error} = await sb.rpc('gc_link_make');
+      if(noSuchRpc(error)) return null;
+      if(error) throw error;
+      return data || null;
+    },
+    async linkPeek(code){
+      const {data, error} = await sb.rpc('gc_link_peek', {p_code: code});
+      if(noSuchRpc(error)) return null;
+      if(error) throw error;
+      if(!data) return null;
+      const who = ugcOpp({name:data.name || '', av:data.avatar, rating:data.rating|0});
+      return {state:data.state, name:who.name, seat:dailySeat(data)};
+    },
+    async linkTake(code){
+      const {data, error} = await sb.rpc('gc_link_take', {p_code: code});
+      if(error) throw error;
+      return data ? {ok:!!data.ok, reason:data.reason || null, seat:dailySeat(data)} : null;
+    },
+    async dailyStart(id){
+      const {data, error} = await sb.rpc('gc_daily_start', {p_to: id});
+      if(error) throw error;
+      return data ? {ok:!!data.ok, reason:data.reason || null, seat:dailySeat(data)} : null;
+    },
   };
   return B;
+}
+
+/* A seat in a turn-based match (gc_daily_seat / gc_my_matches, 033), in
+   pairedOpp's shape. */
+function dailySeat(r){
+  return r && (r.match || r.id) && r.opp
+    ? ugcOpp({matchId:r.match || r.id, color:r.color === 'b' ? 'b' : 'w', id:r.opp.id,
+              name:r.opp.name, av:r.opp.avatar, rating:r.opp.rating|0})
+    : null;
 }
 
 /* A player row from gc_friends / gc_player_find (018), made safe to show. */
@@ -4891,7 +4983,8 @@ function startGame(opts){
 
 /* ---- resume-after-refresh: persist the live match to localStorage ---- */
 function saveGame(){
-  if(!G || G.over || G.demo){ clearSavedGame(); return; }   // a demo is not a match to come back to
+  /* a demo is not a match to come back to; a turn-based match lives on the server (033) */
+  if(!G || G.over || G.demo || G.daily){ clearSavedGame(); return; }
   try{
     localStorage.setItem('gorechess_game', JSON.stringify({
       v:1, mode:G.mode, playerColor:G.playerColor, opp:G.opp,
@@ -4918,6 +5011,7 @@ function restoreGame(s){
     kills:s.kills||0, busy:false, over:false, sel:null,
     lastFrom:s.lastFrom||null, lastTo:s.lastTo||null, pieces:new Map(),
     log: Array.isArray(s.log) ? s.log : [], botGame: s.botGame || null, demo: null,
+    daily: !!s.daily,                      // a turn-based match (033): see openDaily
   };
   G.orient = G.mode==='local' ? 'w' : G.playerColor;
   G.bottomColor = G.orient;
@@ -4938,7 +5032,7 @@ function restoreGame(s){
   paintDemoBar();
   fetchOppLoadout();
   if(G.lastFrom && G.lastTo) markLast(G.lastFrom, G.lastTo);
-  feed('↩ Resumed your match in progress.', true);
+  if(!G.daily) feed('↩ Resumed your match in progress.', true);
   /* A live match survives a refresh: the relay picks up from the ply we
      saved, so anything the opponent played while we were reloading lands
      as soon as we reconnect. A quick reload costs nothing — they can only
@@ -5615,6 +5709,7 @@ async function endGame(resigned=false, nuked=false, surrendered=false){
   openOv('#ov-go');
   G.lastOpts = {mode:G.mode, playerColor:G.playerColor, opp:G.opp, tc:G.tc || null};
   if(G.demo) Object.assign(G.lastOpts, {demo:G.demo, fen:DEMO_FEN});
+  if(G.daily){ dailySeen(G.matchId); dailyAsk(true); }      // it ended in front of them: no banner later
 }
 
 /* =====================================================================
@@ -7066,7 +7161,8 @@ const CHAL_NO = {friend:'You are not allies any more.', cooldown:'They said no a
 const pause = ms => new Promise(r => setTimeout(r, ms));
 /* A request that gives up after ms, so one that hangs cannot hold a screen. */
 const soon = (pr, ms) => Promise.race([pr, new Promise((_, no)=> setTimeout(()=> no(new Error('timeout')), ms))]);
-const inLiveMatch = ()=> !!(G && G.mode === 'live' && !G.over);
+/* A turn-based match (033) is no reason to turn a live challenge away: it waits. */
+const inLiveMatch = ()=> !!(G && G.mode === 'live' && !G.over && !G.daily);
 
 function openChallenge(p){
   if(!realSocial() || !p || !p.id || chalOut) return;
@@ -7084,6 +7180,8 @@ function openChallenge(p){
   $('#chal-pick').hidden = false;
   $('#chal-wait').hidden = true;
   $('#chal-send').disabled = false;
+  $('#chal-daily').hidden = !DAILY.on;
+  $('#chal-daily').disabled = false;
   openOv('#ov-chal');
 }
 $('#chal-cancel').onclick = ()=>{ sfx.ui(); chalTarget = null; closeOv('#ov-chal'); };
@@ -7277,7 +7375,10 @@ const nudgeAllies = rateLimited(()=> refreshAllies(), 2000);
 const nudgeBoard  = rateLimited(()=>{ if(chatShowing()) chatFetch(); }, 1000);
 const nudgeGifts  = rateLimited(()=> announceGifts(true), 2000);
 function onNudge(p){
-  if(!p || typeof p !== 'object' || !realSocial() || document.hidden) return;
+  if(!p || typeof p !== 'object' || document.hidden) return;
+  /* a move or a new turn-based match (033): its own switch, not the friends list's */
+  if(p.k === 'daily'){ if(p.to && p.to === P.id) dailyAsk(true); return; }
+  if(!realSocial()) return;
   if(p.k === 'board'){ if(BOARD_ON && chatShowing()) nudgeBoard(); }
   else if((p.k === 'chal' || p.k === 'friend') && p.to && p.to === P.id){
     nudgeInbox();
@@ -7702,6 +7803,306 @@ async function initSocial(){
   document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) socialTick(); });
 }
 
+/* ================= Turn-based matches and challenge links (backend/033) =================
+   A turn-based match is a live match with no clock and three days a move:
+   G.mode 'live' with G.daily set. Nothing of it is kept in this browser.
+   The list, the board and whose move it is all come from the server, so a
+   match can be picked up on any device the account is signed in on, and
+   leaving the board never resigns it. */
+const DAILY = {on:false, secs:259200, matches:[], done:[], at:0, busy:false, link:null, linkAt:0, told:false};
+const DAILY_NO = {
+  mine_full:'You already have ten turn-based matches running. Finish one first.',
+  full:'They have too many matches running right now. Try again later.',
+  self:'That is your own challenge link. Send it to someone else.',
+  player:'That player is gone.', friend:'Add them as a friend first, or send them your challenge link.',
+  used:'That challenge link has been used up. Ask for a new one.',
+  gone:'That challenge link has expired. Ask for a new one.', offline:'You are offline.',
+};
+const fmtSpan = s => {
+  s = Math.max(0, s|0);
+  const d = Math.floor(s/86400), h = Math.floor(s%86400/3600), m = Math.floor(s%3600/60);
+  return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${Math.max(1, m)}m`;
+};
+const spanWords = s => {
+  const d = Math.round((s|0)/86400);
+  if(d < 1) return `${Math.max(1, Math.round((s|0)/3600))} hours`;
+  return d === 1 ? 'a day' : d === 3 ? 'three days' : `${d} days`;
+};
+const linkUrl = code => `${SHARE_URL}?c=${code}`;
+
+/* Finished matches already reported to this player, in this browser. */
+const DAILY_SEEN_KEY = 'gorechess_daily_seen';
+const dailySeenList = ()=>{ try{ return JSON.parse(localStorage.getItem(DAILY_SEEN_KEY)) || []; }catch(e){ return []; } };
+function dailySeen(id){
+  if(!id) return;
+  try{ localStorage.setItem(DAILY_SEEN_KEY, JSON.stringify([...new Set([...dailySeenList(), id])].slice(-60))); }catch(e){}
+}
+const dailyVerdict = d => d.result === 'd' || !d.result ? 'a draw' : d.result === d.color ? 'you won' : 'you lost';
+
+async function dailyAsk(force){
+  if(!DAILY.on || DAILY.busy) return;
+  if(!force && (document.hidden || Date.now() - DAILY.at < 30000)) return;
+  DAILY.busy = true;
+  try{
+    const r = await Backend.myMatches();
+    if(r){
+      Object.assign(DAILY, {secs:r.secs, matches:r.matches, done:r.done, at:Date.now()});
+      dailyPaint();
+      dailyNews();
+    }
+  }catch(e){ console.warn('turn-based list failed', e); }
+  finally{ DAILY.busy = false; }
+}
+function dailyPaint(){
+  const b = $('#btn-daily');
+  if(!b) return;
+  b.hidden = !DAILY.on;
+  const mine = DAILY.matches.filter(m => m.myTurn).length, n = DAILY.matches.length;
+  const badge = $('#daily-badge');
+  badge.textContent = mine;
+  badge.classList.toggle('on', mine > 0);
+  $('#daily-teaser').textContent = n
+    ? `${n} running` + (mine ? ` · your move in ${mine}` : ' · waiting on them') + `. Up to ${spanWords(DAILY.secs)} a move.`
+    : `Play a real opponent at your own pace: up to ${spanWords(DAILY.secs)} a move. Rated.`;
+  $('#daily-sub').textContent = `Move when you can. Each move has up to ${spanWords(DAILY.secs)}. Rated.`;
+  if($('#ov-daily').classList.contains('on')) dailyRender();
+}
+/* What happened while they were away: once per finished match, and once a
+   visit that it is their move somewhere. */
+function dailyNews(){
+  const seen = dailySeenList();
+  for(const d of DAILY.done){
+    if(seen.includes(d.matchId)) continue;
+    if(G && G.daily && G.matchId === d.matchId){ dailySeen(d.matchId); continue; }   // they are looking at it
+    anncPush({id:'daily-end-' + String(d.matchId).slice(0, 8), icon:'📮',
+      html:`Your turn-based match with <b>${esc(d.name)}</b> is over: <b>${dailyVerdict(d)}</b>`
+         + (d.cause ? ` (${esc(CAUSE_TEXT[d.cause] || d.cause)})` : '') + '.',
+      cta:'See your matches ›', go:openDailyList});
+    dailySeen(d.matchId);
+  }
+  const mine = DAILY.matches.filter(m => m.myTurn).length;
+  if(mine && !DAILY.told && $('#scr-home').classList.contains('on') && !LINK.code){
+    DAILY.told = true;
+    toast(mine === 1 ? 'It is your move in a turn-based match.' : `It is your move in ${mine} turn-based matches.`);
+  }
+}
+
+function dailyCard(m){
+  const left = Math.max(0, m.left - Math.floor((Date.now() - DAILY.at)/1000));
+  const card = rsEl('div', 'fr-card' + (m.myTurn ? ' daily-mine' : ''));
+  const info = rsEl('div', 'fr-info');
+  info.append(rsEl('div', 'fr-name', m.name),
+    rsEl('div', 'fr-sub', m.myTurn
+      ? (left ? `Your move · ${fmtSpan(left)} left` : 'Your move · your time is up, move now')
+      : (left ? `Their move · ${fmtSpan(left)} left` : 'Their time is up · claim the win')));
+  const acts = rsEl('div', 'fr-actions');
+  acts.append(rsEl('button', 'fr-btn ' + (m.myTurn || !left ? 'go' : 'ghost'), m.myTurn ? 'PLAY' : !left ? 'CLAIM' : 'VIEW'));
+  card.append(rsEl('div', 'fr-av', m.av || DEFAULT_AV), info, acts);
+  card.onclick = ()=>{ sfx.ui(); openDaily(m); };
+  return card;
+}
+function dailyDoneCard(d){
+  const card = rsEl('div', 'fr-card daily-done');
+  const info = rsEl('div', 'fr-info');
+  const v = dailyVerdict(d);
+  info.append(rsEl('div', 'fr-name', d.name),
+    rsEl('div', 'fr-sub', v[0].toUpperCase() + v.slice(1) + (d.cause ? ' · ' + (CAUSE_TEXT[d.cause] || d.cause) : '')));
+  card.append(rsEl('div', 'fr-av', d.av || DEFAULT_AV), info);
+  return card;
+}
+function dailyRender(){
+  const box = $('#daily-list');
+  const rows = DAILY.matches.map(dailyCard);
+  if(!rows.length) rows.push(rsEl('div', 'fr-empty',
+    'No matches yet. Send someone your challenge link: when they open it, a match starts and they move first.'));
+  if(DAILY.done.length) rows.push(rsEl('div', 'daily-h', 'FINISHED, LAST THREE DAYS'), ...DAILY.done.map(dailyDoneCard));
+  box.replaceChildren(...rows);
+}
+function openDailyList(){
+  if(!DAILY.on) return;
+  dailyRender();
+  openOv('#ov-daily');
+  dailyAsk(true);
+  linkWarm();
+}
+$('#btn-daily').onclick = ()=>{ sfx.ui(); openDailyList(); };
+$('#daily-new').onclick = ()=>{ sfx.ui(); shareInvite(); };
+
+/* The board of one match, built from the server alone. */
+let dailyOpening = false;
+async function openDaily(seat){
+  if(!seat || !seat.matchId || dailyOpening) return false;
+  if(G && !G.over && $('#scr-game').classList.contains('on')){ toast('Finish this game first.'); return false; }
+  dailyOpening = true;
+  try{
+    const st = await Backend.matchState(seat.matchId, 0);
+    if(!st || !st.fen){ toast('That match could not be opened. Try again.'); return false; }
+    const moves = st.moves || [];
+    const last = [...moves].reverse().find(m => /^[a-h][1-8][a-h][1-8]/.test(m.uci || ''));
+    stopArenaWatch();
+    clearSavedGame();
+    ['#ov-daily', '#ov-link', '#ov-chal', '#ov-profile', '#ov-go'].forEach(closeOv);
+    const ok = restoreGame({mode:'live', daily:true, playerColor:seat.color, matchId:seat.matchId,
+      opp:{name:seat.name, av:seat.av || DEFAULT_AV, rating:seat.rating|0, id:seat.id},
+      plies:moves.length, fen:st.fen, tc:null,
+      kills:moves.filter(m => m.by === P.id && /x/.test(m.san || '')).length,
+      weaponUsed:moves.some(m => /^(HF|MS):/.test(m.uci || '')),
+      lastFrom:last ? last.uci.slice(0, 2) : null, lastTo:last ? last.uci.slice(2, 4) : null});
+    if(!ok){ toast('That match could not be opened.'); return false; }
+    dailyMorgue();
+    const mine = G.chess.turn() === G.playerColor;
+    const left = Math.max(0, DAILY.secs - Math.floor((Date.now() - new Date(st.updatedAt).getTime())/1000));
+    feed(`📮 Turn-based match with <b class="opp-nm">${esc(G.opp.name)}</b> (${esc(G.opp.rating)}). You are <b>${G.playerColor==='w'?'White':'Black'}</b>. `
+       + `Up to ${spanWords(DAILY.secs)} a move. Rated.`, true);
+    if(st.status === 'active'){
+      feed(mine ? (left ? `It is your move (${fmtSpan(left)} left).` : 'It is your move, and your time has run out: move now, before they claim the win.')
+                : (left ? `Their move (${fmtSpan(left)} left for them). Leave when you like: the match waits under Turn-Based Matches.`
+                        : 'Their time has run out. You may claim the win.'), true);
+      /* a finished board nobody reported (the winner's page closed first): settle it now */
+      if(G.chess.game_over()) endGame();
+    }
+    return true;
+  }catch(e){
+    console.error('could not open the turn-based match', e);
+    toast('That match could not be opened. Check your connection.');
+    return false;
+  }finally{ dailyOpening = false; }
+}
+/* The dead, worked out from what is missing on the board. A pawn that was
+   promoted is not dead: each extra piece takes one pawn off the list. */
+function dailyMorgue(){
+  const START = {p:8, n:2, b:2, r:2, q:1};
+  for(const color of ['w', 'b']){
+    const have = {p:0, n:0, b:0, r:0, q:0, k:0};
+    for(const row of G.chess.board()) for(const q of row) if(q && q.color === color) have[q.type]++;
+    let promoted = 0;
+    for(const t of ['n', 'b', 'r', 'q']) promoted += Math.max(0, have[t] - START[t]);
+    for(const t of ['p', 'n', 'b', 'r', 'q']){
+      let dead = START[t] - have[t] - (t === 'p' ? promoted : 0);
+      while(dead-- > 0) addMorgue(t, color);
+    }
+  }
+}
+async function dailyRematch(){
+  const o = G && G.opp;
+  if(!o || !o.id) return;
+  let r = null;
+  try{ r = await Backend.dailyStart(o.id); }catch(e){ console.warn('turn-based rematch failed', e); }
+  if(!r){ toast('Could not reach the server. Try again.'); return; }
+  if(!r.ok || !r.seat){ toast(DAILY_NO[r.reason] || 'That did not work. Try again.'); return; }
+  nudge({k:'daily', to:o.id});
+  if(await openDaily(r.seat)) toast('A new turn-based match. You move first.');
+  dailyAsk(true);
+}
+/* a friend, at once: no answer needed, the challenger moves first */
+$('#chal-daily').onclick = async function(){
+  const p = chalTarget;
+  if(!p || !DAILY.on || this.disabled) return;
+  sfx.ui();
+  this.disabled = true;
+  let r = null;
+  try{ r = await Backend.dailyStart(p.id); }catch(e){ console.warn('turn-based start failed', e); }
+  this.disabled = false;
+  if(!r){ toast('Could not reach the server. Try again.'); return; }
+  if(!r.ok || !r.seat){ toast(DAILY_NO[r.reason] || 'That did not work. Try again.'); return; }
+  chalTarget = null;
+  closeOv('#ov-chal');
+  nudge({k:'daily', to:p.id});
+  await openDaily(r.seat);
+  dailyAsk(true);
+};
+
+/* ---- a challenge link: made ---- */
+async function linkWarm(force){
+  if(!DAILY.on) return null;
+  if(!force && DAILY.link && Date.now() - DAILY.linkAt < 600000) return DAILY.link;
+  try{
+    const r = await Backend.linkMake();
+    if(r && r.ok && r.code){ DAILY.link = r.code; DAILY.linkAt = Date.now(); }
+  }catch(e){ console.warn('challenge link failed', e); }
+  return DAILY.link;
+}
+/* ---- a challenge link: followed. Asked only over a quiet home page, so it
+   comes after the age gate, the first-run name and anything else pending. ---- */
+let linkBusy = false, linkTries = 0;
+function linkDone(){
+  LINK.code = null;
+  try{ sessionStorage.removeItem('gorechess_link'); }catch(e){}
+}
+async function linkArrive(){
+  const code = LINK.code;
+  if(!code || linkBusy || !DAILY.on) return;
+  const gate = document.getElementById('agegate');
+  if(!$('#scr-home').classList.contains('on') || document.querySelector('.overlay.on') || (gate && gate.style.display === 'flex')){
+    return void setTimeout(linkArrive, 1500);
+  }
+  linkBusy = true;
+  let pk = null;
+  try{ pk = await Backend.linkPeek(code); }catch(e){ console.warn('challenge link check failed', e); }
+  linkBusy = false;
+  if(!pk){ if(++linkTries < 5) setTimeout(linkArrive, 4000); return; }
+  if(LINK.code !== code) return;
+  if(pk.state === 'open'){
+    if(!$('#scr-home').classList.contains('on') || document.querySelector('.overlay.on')) return void setTimeout(linkArrive, 1500);
+    LINK.name = pk.name;
+    $('#link-title').textContent = `⚔️ ${pk.name} CHALLENGES YOU`;
+    $('#link-sub').textContent = `A turn-based match: move when you can, up to ${spanWords(DAILY.secs)} a move. `
+      + 'You play White, so the first move is yours. Rated.';
+    const y = $('#link-yes');
+    y.disabled = false; y.textContent = 'ACCEPT';
+    openOv('#ov-link');
+    return;
+  }
+  linkDone();
+  if(pk.state === 'taken' && pk.seat) return void openDaily(pk.seat);
+  toast(pk.state === 'mine' ? DAILY_NO.self : pk.state === 'used' ? DAILY_NO.used : DAILY_NO.gone);
+}
+$('#link-no').onclick = ()=>{ sfx.ui(); linkDone(); closeOv('#ov-link'); };
+$('#link-yes').onclick = async function(){
+  const code = LINK.code;
+  if(!code || this.disabled) return;
+  sfx.ui();
+  if(!P.username){                       // a handle first; the question comes back after it
+    closeOv('#ov-link');
+    openIdentity(true);
+    setTimeout(linkArrive, 1500);
+    return;
+  }
+  this.disabled = true; this.textContent = 'JOINING…';
+  let r = null;
+  try{ r = await Backend.linkTake(code); }catch(e){ console.warn('challenge link take failed', e); }
+  this.disabled = false; this.textContent = 'ACCEPT';
+  if(!r){ toast('Could not reach the server. Try again.'); return; }
+  closeOv('#ov-link');
+  linkDone();
+  if(r.ok && r.seat){
+    await openDaily(r.seat);
+    dailyAsk(true);
+    return;
+  }
+  toast(DAILY_NO[r.reason] || DAILY_NO.gone);
+};
+
+/* Start-up: is 033 on this server? Then the list, a link kept ready for the
+   share button, and the challenge this visitor may have arrived with. */
+async function initDaily(){
+  if(DAILY.on || !ONLINE || typeof Backend.myMatches !== 'function') return;
+  let r = null;
+  try{ r = await Backend.myMatches(); }catch(e){ console.warn('turn-based check failed', e); return; }
+  if(!r) return;                           // a server without 033
+  Object.assign(DAILY, {on:true, secs:r.secs, matches:r.matches, done:r.done, at:Date.now()});
+  dailyPaint();
+  dailyNews();
+  linkWarm();
+  linkArrive();
+  setInterval(()=> dailyAsk(false), 30000);                  // dailyAsk itself skips a hidden page
+  document.addEventListener('visibilitychange', ()=>{
+    if(document.hidden) return;
+    dailyAsk(true);
+    if(G && G.daily && !G.over) relayTick();                 // the board they left open
+  });
+}
+
 /* menu wiring */
 $('#btn-bot').onclick = ()=>{ sfx.ui(); pendingTc = null; $('#bot-sub').textContent = 'Bot games are rated.'; openOv('#ov-bot'); };
 $('#btn-stats').onclick = ()=>{ sfx.ui(); refreshStats(); showScreen('#scr-stats'); };
@@ -8043,20 +8444,37 @@ $('#home-secure').onclick = ()=>{ sfx.ui(); openAccount('link'); };
    clipboard otherwise. Nothing about the player goes into the link. ---- */
 const SHARE_URL = 'https://gorechess.com/';
 const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.spindola.gorechess';
-async function shareGame(text){
-  const data = {title:'GoreChess', url:SHARE_URL,
+/* Answers 'shared', 'copied', 'closed' (they shut the sheet) or 'none'. */
+async function shareGame(text, url){
+  const data = {title:'GoreChess', url: url || SHARE_URL,
     text: text || 'GoreChess: real chess where every capture is an execution. Come and lose your head.'};
   if(typeof navigator.share === 'function'){
-    try{ await navigator.share(data); return; }
-    catch(e){ if(e && e.name === 'AbortError') return; }      // closed the sheet: not an error
+    try{ await navigator.share(data); return 'shared'; }
+    catch(e){ if(e && e.name === 'AbortError') return 'closed'; }      // closed the sheet: not an error
   }
   try{
     await navigator.clipboard.writeText(`${data.text} ${data.url}`);
-    toast('Invitation copied. Paste it to a friend.');
-  }catch(e){ toast('Send them to gorechess.com'); }
+    toast(url ? 'Challenge link copied. Paste it to a friend: opening it starts your match.'
+              : 'Invitation copied. Paste it to a friend.');
+    return 'copied';
+  }catch(e){ toast('Send them to gorechess.com'); return 'none'; }
 }
-$('#btn-share').onclick = ()=>{ sfx.ui(); shareGame(); };
-$('#go-share').onclick = ()=>{ sfx.ui(); shareGame("I just took a king's head on GoreChess, the chess where every capture is an execution. Yours is next."); };
+/* With turn-based matches on (033) the invitation is a challenge link: whoever
+   opens it is asked to play this player. The code is fetched ahead of the tap
+   (linkWarm), because a share sheet may only open inside the tap itself. */
+async function shareInvite(plain, dare){
+  const code = DAILY.on ? (DAILY.link || await linkWarm()) : null;
+  if(!code) return shareGame(plain);
+  const how = await shareGame(dare || 'I challenge you to GoreChess, the chess where every capture is an execution. Open the link and make your move. I will answer.',
+                              linkUrl(code));
+  if(how === 'shared') toast('Challenge sent. When they accept, the match appears under Turn-Based Matches.');
+  linkWarm(true);                                   // the next tap gets a link that is still good
+  return how;
+}
+$('#btn-share').onclick = ()=>{ sfx.ui(); shareInvite(); };
+$('#go-share').onclick = ()=>{ sfx.ui(); shareInvite(
+  "I just took a king's head on GoreChess, the chess where every capture is an execution. Yours is next.",
+  "I just took a king's head on GoreChess, the chess where every capture is an execution. Yours is next: open the link and play me."); };
 if(IOS_APP) $('#btn-share').style.display = 'none';      // the site it links to sells things the iOS app must not point at
 /* The Play app only: one plain request for a rating, after a few wins. The
    same link for everyone and nothing in return, as Play's rules require. */
@@ -8908,7 +9326,8 @@ function startRelay(){
     matchId: G.matchId, busy: false, timer: null, unwatch: null,
     applied: livePly(),                     // plies already on our board
   };
-  relay.timer = setInterval(()=> relayTick(), 2000);
+  /* a turn-based board can stay open for hours: the realtime channel brings the move, the poll is a backstop */
+  relay.timer = setInterval(()=> relayTick(), G.daily ? 8000 : 2000);
   try{ relay.unwatch = Backend.watchMatch(relay.matchId, ()=>{ relayTick(); announceGifts(); }); }
   catch(e){ console.warn('realtime unavailable, polling only', e); }
   relayTick();
@@ -8924,7 +9343,11 @@ function relaySend(res){
   const uci = res.from + res.to + (res.promotion || '');
   const fen = G.chess.fen();
   if(relay) relay.applied = Math.max(relay.applied, ply + 1);
-  Backend.submitMove(matchId, ply, uci, res.san, fen).catch(e=>{
+  Backend.submitMove(matchId, ply, uci, res.san, fen).then(()=>{
+    if(!G || !G.daily || G.matchId !== matchId) return;
+    if(!G.over && !G.dailyTold){ G.dailyTold = true; feed('✓ Move sent. Leave when you like: the match waits under Turn-Based Matches.', true); }
+    if(G.opp && G.opp.id) nudge({k:'daily', to:G.opp.id});      // their page looks now, if it is open
+  }).catch(e=>{
     console.error('server rejected our move', e);
     toast('Out of sync with your opponent — resyncing.');
     resyncFromServer();
@@ -8956,6 +9379,7 @@ async function resyncFromServer(){
 
 async function relayTick(){
   if(!relay || !G || G.over || G.matchId !== relay.matchId || relay.busy) return;
+  if(G.daily && document.hidden) return;             // nobody is looking: the next look asks (033)
   announceGifts();                                   // a gift during the match (016): at most one ask in 15 s
   armsAsk();                                         // the opponent's weapons (022): at most one ask in 20 s
   relay.busy = true;
@@ -9042,13 +9466,14 @@ function updateClaimButton(st){
   if(!b) return;
   /* A timed match gives them two of their own turns and a little more (013);
      Death's visits in between do not count as an answer. */
-  const timed = !!(G && G.tc);
+  const timed = !!(G && G.tc), daily = !!(G && G.daily);
   const idleMs = st ? (timed ? clockNow() : Date.now()) - new Date(st.updatedAt).getTime() : 0;
-  const limit = timed ? Math.max(120, 2*turnSecs(G.tc) + 20) : 120;
+  const limit = daily ? DAILY.secs : timed ? Math.max(120, 2*turnSecs(G.tc) + 20) : 120;
   b.classList.toggle('on', !!(st && st.status === 'active' && G && !G.over &&
     G.mode === 'live' && idleMs > limit*1000 && G.chess.turn() !== G.playerColor));
   const sm = b.querySelector('small');
-  if(sm) sm.textContent = timed ? 'They have stopped answering. Take the point.'
+  if(sm) sm.textContent = daily ? `They have not moved in ${spanWords(DAILY.secs)}. Take the point.`
+                        : timed ? 'They have stopped answering. Take the point.'
                                 : "They haven't moved in over two minutes. Take the point.";
 }
 
@@ -9056,7 +9481,8 @@ $('#btn-claim').onclick = async ()=>{
   sfx.ui();
   if(!G || G.over || !G.matchId) return;
   if(!await confirmDialog('Claim the win?',
-      (G.tc ? 'Your opponent has stopped answering.' : 'Your opponent hasn\'t moved in over two minutes.') +
+      (G.daily ? `Your opponent has not moved in ${spanWords(DAILY.secs)}.`
+       : G.tc ? 'Your opponent has stopped answering.' : 'Your opponent hasn\'t moved in over two minutes.') +
       ' Claiming ends the match in your favour and counts as a rated win.',
       'CLAIM')) return;
   try{
@@ -9086,6 +9512,16 @@ function confirmDialog(title, msg, yesLabel='CONFIRM'){
 /* in-game controls */
 $('#btn-quit').onclick = async ()=>{
   sfx.ui();
+  /* A turn-based match waits on the server: leaving the board is not
+     resigning it (033). Resign is its own button. */
+  if(G && !G.over && G.daily){
+    stopRelay();
+    cancelDrag(); gameToken++; G.over = true; clearSavedGame();
+    updateNukeUI();
+    showScreen('#scr-home'); refreshHome();
+    dailyAsk(true);
+    return;
+  }
   const live = !!(G && !G.over && G.mode==='live' && G.matchId);
   const demo = !!(G && G.demo);            // nothing is at stake in a Trophy Hall try-out
   if(G && !G.over && !demo && !await confirmDialog('Leave this game?',
@@ -9134,6 +9570,7 @@ function loadSettings(){
   if(localStorage.getItem('gorechess_gore')==='0'){ FX.gore=.35; $('#btn-gore').textContent='💧 Gore: LOW'; }
 }
 $('#go-rematch').onclick = ()=>{
+  if(G && G.daily) return void dailyRematch();     // another turn-based match with the same player (033)
   closeOv('#ov-go');
   const o = G.lastOpts;
   if(o.mode!=='local') o.playerColor = o.playerColor==='w'?'b':'w';   // swap colors
@@ -9252,6 +9689,7 @@ if(typeof Chess === 'undefined'){
     if(ONLINE && !IOS_APP && typeof Backend.canGift === 'function')
       Backend.canGift().then(v => { CAN_GIFT = !!v; syncGiftUI(); }).catch(e => console.warn('gift check failed', e));
     initSocial();                             // real friends, challenges and the board, if the server has 018
+    initDaily();                              // turn-based matches and challenge links, if the server has 033
     if(!P.username) openIdentity(true);      // no handle yet — required before play
     if(!ONLINE) toast('Offline — playing locally. Progress won\'t sync.');
   })();
