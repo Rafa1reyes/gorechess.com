@@ -672,6 +672,17 @@
     #scr-home.has-board .home-board[hidden]{display:none;}
     #scr-home.has-board .home-board .chat-list{flex:1; min-height:0; height:auto;}
   }
+  /* the holiday picture on the home screen (xmasShow): above the menu on a
+     phone, the right-hand column on a wide screen (the board has the left).
+     It does not look like a button on purpose: see XMAS. */
+  .home-xmas{max-width:430px; margin:16px auto 0;}
+  .home-xmas[hidden]{display:none;}
+  .home-xmas img{display:block; width:100%; height:auto; border-radius:14px; border:1px solid #3a2830; box-shadow:0 8px 26px rgba(0,0,0,.55);
+    -webkit-tap-highlight-color:transparent; -webkit-user-drag:none; user-select:none;}
+  @media (min-width:1100px){
+    #scr-home.has-board.has-xmas{max-width:1340px;}
+    #scr-home.has-board .home-xmas{grid-column:3; grid-row:1; justify-self:start; width:100%; max-width:420px; margin:20px 0 0; position:sticky; top:14px;}
+  }
   .chat-wrap{max-width:620px; margin:0 auto;}
   .chat-rules{color:var(--dim); font-size:12px; font-style:italic; text-align:center; margin:4px 6px 12px;}
   .chat-list{background:var(--panel); border:1px solid #382630; border-radius:12px; padding:8px 10px; height:min(58vh,520px); overflow-y:auto; display:flex; flex-direction:column; gap:2px;}
@@ -787,6 +798,8 @@
   </div>
 
   <div class="home-cols">
+  <!-- The holiday picture (xmasShow: until XMAS.until, never in the iOS app). -->
+  <aside class="home-xmas" id="home-xmas" hidden><img id="xmas-img" alt="Merry Christmas!" width="1024" height="1024" draggable="false"></aside>
   <div class="home-main">
   <div class="me-card">
     <div class="lg-badge" id="home-badge">🪵</div>
@@ -2290,6 +2303,13 @@ function makeSupabaseBackend(){
       if(noSuchRpc(error)) return [];
       if(error) throw error;
       return Array.isArray(data) ? data : [];
+    },
+    /* The holiday present (backend/026): {ok:true} or {ok:false, reason}. false = a server without 026. */
+    async holidayGift(){
+      const {data, error} = await sb.rpc('gc_holiday_gift');
+      if(noSuchRpc(error)) return false;
+      if(error) throw error;
+      return data || {ok:false};
     },
     async locker(){
       const {data, error} = await sb.rpc('gc_locker');
@@ -6263,6 +6283,55 @@ async function sendGift(){
   armsAsk(true);                                   // and this page shows what they hold now (022)
   await rereadBalances();
 }
+/* ---- the holiday picture (#home-xmas) and what is behind it (backend/026) ----
+   On the home screen until XMAS.until (midnight in California after New
+   Year's Day, the server's own end date); not in the iOS app, whose bundle
+   has no copy of the file and which shows no weapons.
+   Nothing on the page says the picture does anything: no pointer, no sound,
+   no hover. A tap asks the server for the present, one Mortar per confirmed
+   account, and the server alone decides. Given: the gift notice says it, in
+   XMAS.text (announceGifts). Had it already, over, or a server without 026:
+   nothing happens and this page stops asking. A guest account is asked to
+   secure itself first, and the present is claimed for it when it comes back
+   secured (refreshAccount). */
+const XMAS = {until: Date.UTC(2027, 0, 2, 8), from:'A fellow Groyper', busy:false, done:false,
+              text:'A fellow Groyper has gifted you a mortar. Merry Christmas!'};
+const XMAS_WANT = 'gc_xmas_want';
+const xmasOn     = ()=> !IOS_APP && Date.now() < XMAS.until;
+const xmasWant   = on => { try{ on ? localStorage.setItem(XMAS_WANT, '1') : localStorage.removeItem(XMAS_WANT); }catch(e){} };
+const xmasWanted = ()=>{ try{ return localStorage.getItem(XMAS_WANT) === '1'; }catch(e){ return false; } };
+function xmasShow(){
+  const on = xmasOn(), img = $('#xmas-img');
+  if(on && !img.getAttribute('src')) img.src = 'xmas-2026.jpg';
+  $('#home-xmas').hidden = !on;
+  $('#scr-home').classList.toggle('has-xmas', on);
+}
+async function xmasTap(){
+  if(XMAS.busy || XMAS.done || !xmasOn() || !ONLINE || typeof Backend.holidayGift !== 'function') return;
+  XMAS.busy = true;
+  let r = null;
+  try{ r = await Backend.holidayGift(); }catch(e){ console.warn('holiday gift unavailable', e); }
+  XMAS.busy = false;
+  if(r === null) return;                          // the network: the next tap asks again
+  if(r && r.ok){
+    XMAS.done = true; xmasWant(false);
+    ANNC = ANNC.filter(a => a.id !== 'xmas-guest');
+    await announceGifts(true);                    // the notice, from the server's own record of it
+    return;
+  }
+  if(r && r.reason === 'busy') return;            // rows held for a moment: the next tap asks again
+  if(r && r.reason === 'guest'){
+    xmasWant(true);
+    anncPush({id:'xmas-guest', first:true, icon:'🎁',
+      html:'<b>There is something here for you.</b> Secure your account first, then tap the picture again.',
+      cta:'Secure my account ›', go:()=> openAccount('link')});
+    return;
+  }
+  XMAS.done = true; xmasWant(false);              // had, over, player, or a server without 026
+}
+$('#xmas-img').onclick = xmasTap;
+xmasShow();
+
 /* Gifts received. Asked at start-up, when the tab comes back, when the
    sender's page nudges this one (`force`), all through a live match and when
    a game ends; otherwise never more than once in 15 seconds. */
@@ -6306,6 +6375,11 @@ async function announceGifts(force){
     const items = kinds.map(k => giftText(k, b.sum[k], true));
     const heads = kinds.includes('heads'), arms = kinds.some(k => k !== 'heads');
     const one = kinds.length === 1 && b.sum[kinds[0]] === 1;
+    if(b.from === XMAS.from && kinds.length === 1 && b.sum.mortar === 1){   // the holiday present (backend/026)
+      if(playing) giftPop(b.from, items);
+      anncPush({id:'gift-' + b.ids[0], gifts:b.ids, first:true, icon:'🎄', html:`<b>${esc(XMAS.text)}</b>`});
+      continue;
+    }
     if(playing) giftPop(b.from, items);
     anncPush({id:'gift-' + b.ids[0], gifts:b.ids, first:true, icon:'🎁',
       html:`<b>${esc(b.from)} gifted you the following:</b> ${items.join(' · ')}. `
@@ -7658,6 +7732,7 @@ async function refreshAccount(){
     : IOS_TXT('🔒 Secure your account — it only exists in this browser',
               '🔒 Secure your account — it only exists on this device');
   $('#store-warn').classList.toggle('on', !ACCT.secured);
+  if(ACCT.secured && xmasWanted()) xmasTap();      // a guest tapped the holiday picture, then secured the account
   return ACCT;
 }
 
