@@ -6377,7 +6377,7 @@ const XMAS = {until: Date.UTC(2027, 0, 1, 8), from:'A fellow Groyper', busy:fals
 const xmasOn = ()=> !IOS_APP && Date.now() < XMAS.until;
 function xmasShow(){
   const on = xmasOn(), img = $('#xmas-img');
-  if(on && !img.getAttribute('src')) img.src = 'xmas-2026.jpg';
+  if(on && !img.getAttribute('src')) img.src = 'xmas-2026b.jpg';   // second picture, 2026-12-22: a new name so no browser shows the first one from its cache
   $('#home-xmas').hidden = !on;
   $('#scr-home').classList.toggle('has-xmas', on);
 }
@@ -7436,7 +7436,7 @@ function mchatPaint(){
   let txt = '';
   if(muted) txt = 'You muted this chat. Nothing your opponent types reaches you.';
   else if(st.opp_muted) txt = 'Your opponent muted the chat.';
-  else if(!st.opp_on) txt = Date.now() - MC.t0 < 15000 ? 'Waiting for your opponent…' : 'Your opponent cannot chat in this match.';
+  else if(!st.opp_on) txt = Date.now() - MC.t0 < 15000 ? 'Waiting for your opponent…' : 'Your opponent has no chat: it is off in the app. Chat works when both players are on gorechess.com.';
   const note = $('#mchat-note');
   note.textContent = txt; note.hidden = !txt;
   $('#mchat-row').hidden = !!txt;
