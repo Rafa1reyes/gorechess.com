@@ -6363,8 +6363,8 @@ async function sendGift(){
   await rereadBalances();
 }
 /* ---- the holiday picture (#home-xmas) and what is behind it (backend/026) ----
-   On the home screen until XMAS.until (midnight in California after New
-   Year's Day, the server's own end date); not in the iOS app, whose bundle
+   On the home screen until XMAS.until (midnight in California as December
+   31st ends, the server's own end date); not in the iOS app, whose bundle
    has no copy of the file and which shows no weapons.
    Nothing on the page says the picture does anything: no pointer, no sound,
    no hover. A tap asks the server for the present, one Mortar per confirmed
@@ -6372,7 +6372,7 @@ async function sendGift(){
    XMAS.text (announceGifts). Had it already, over, or a server without 026:
    nothing happens and this page stops asking. Guest accounts are given it
    like any other (the owner's choice; backend/026 says what that leaves open). */
-const XMAS = {until: Date.UTC(2027, 0, 2, 8), from:'A fellow Groyper', busy:false, done:false,
+const XMAS = {until: Date.UTC(2027, 0, 1, 8), from:'A fellow Groyper', busy:false, done:false,
               text:'A fellow Groyper has gifted you a mortar. Merry Christmas!'};
 const xmasOn = ()=> !IOS_APP && Date.now() < XMAS.until;
 function xmasShow(){
