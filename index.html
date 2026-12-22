@@ -5826,10 +5826,15 @@ const WPN_PITCH = {nuke:'Ends the match. You win.', hellfire:'Wipes out a quadra
    Hall, where that trade is made. Where the server has no King's Heads for
    this account, or does not trade that weapon, the tile falls back to the
    dollar price and the Black Market. Not in the iOS app (no store there)
-   and not offline (nothing can be bought). */
+   and not offline (nothing can be bought).
+   OFF since 2026-12-21, the owner's choice ("done advertising them up top
+   for now"): the weapons are found where they are sold, in the Black Market
+   and on the Trophy Hall's weapon shelf. WPN_PROMO_ON = true brings the
+   three tiles back as they were. */
+const WPN_PROMO_ON = false;
 function renderWeaponPromo(){
   const box = $('#wpn-promo');
-  if(IOS_APP || !ONLINE){ box.hidden = true; return; }
+  if(!WPN_PROMO_ON || IOS_APP || !ONLINE){ box.hidden = true; return; }
   let sale = null, dollars = false;
   $('#wpn-row').innerHTML = ['nuke', ...WEAPONS].map(k=>{
     const p = priceTag(k), owned = k === 'nuke' ? P.nukeUnlocked : arm(k).unlocked;
