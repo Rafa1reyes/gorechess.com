@@ -66,6 +66,7 @@
   .war-card b{display:block; color:var(--gold); letter-spacing:1.5px; font-size:15px;}
   .war-card .wc-line{display:block; font-size:13.5px; color:var(--bone); margin-top:2px;}
   .war-card .wc-prize{display:block; font-size:12px; color:#e6c98c; margin-top:2px;}
+  .war-card .wc-up{color:var(--gold); font-weight:bold;}
   .war-card .wc-go{flex:none; color:var(--gold); font-size:22px;}
 
   .wpn-promo{max-width:430px; margin:14px auto 0;}
@@ -455,6 +456,10 @@
   .lb-prize.on{display:block;}
   .lb-prize b{color:var(--gold);}
   .lb-prize small{display:block; color:#e6c98c; font-size:12px; margin-top:5px; line-height:1.45;}
+  .lb-prize .lp-head{display:block; margin-bottom:8px; color:var(--gold); font-weight:bold; letter-spacing:.6px;}
+  .lb-prize .lp-row{display:block; margin-top:4px;}
+  .lb-prize .lp-pl{white-space:nowrap; color:#e6c98c;}
+  .lb-prize .lp-row .kh{margin:0 -.4em 0 .3em;}     /* the head is drawn left of its box: even out the gaps */
   .lb-prize .lp-last{display:block; margin-top:8px; padding-top:8px; border-top:1px solid #6a5220; font-size:12.5px;}
   .lb-row .pz{flex:none; font-size:16px;}
   #go-war{display:none; margin:0 0 10px; color:var(--gold); font-size:14px; font-weight:bold;}
@@ -2659,12 +2664,13 @@ function makeSupabaseBackend(){
     },
 
     /* Prizes the server has paid this account: gc_purchases rows on platform
-       'prize', external id YYYY-MM-<place>. Readable by their owner only. */
+       'prize', external id YYYY-MM-<place> for a weapon and YYYY-MM-<place>h for
+       King's Heads (backend/030). Readable by their owner only. */
     async prizes(){
       const {data, error} = await sb.from('gc_purchases')
-        .select('external_id, product').eq('platform', 'prize').eq('status', 'granted');
+        .select('external_id, product, heads').eq('platform', 'prize').eq('status', 'granted');
       if(error) throw error;
-      return (data || []).map(r=>({id:r.external_id, product:r.product}));
+      return (data || []).map(r=>({id:r.external_id, product:r.product, heads:r.heads|0}));
     },
 
     async leaveArena(){
@@ -5719,10 +5725,35 @@ const openWarBoard = ()=>{ showScreen('#scr-board'); setBoardTab('month'); };
 /* ---------------- the Monthly War ----------------
    A monthly score that starts at 0 for everyone on the 1st (UTC) and moves
    like the rating does; the server keeps it (backend/009_monthly_war.sql).
-   #1 at the end of the month is given a Hellfire Missile, #2 a Mortar Strike.
+   The top ten at the end of the month are given prizes (WAR_PRIZES).
    The iOS app has no weapons, so there it is a monthly board with no prizes. */
 const PRIZES_ON = !IOS_APP;
-const WAR_THIRD_HEADS = 10;      // third place is paid in King's Heads (backend/014)
+/* What each place wins when the month ends. The server pays this list
+   (gc_award_season, backend/030_bigger_war_prizes.sql): the two must agree. */
+const WAR_PRIZES = [
+  {from:1, to:1,  weapon:'nuke',     heads:30},
+  {from:2, to:2,  weapon:'hellfire', heads:20},
+  {from:3, to:3,  weapon:'mortar',   heads:10},
+  {from:4, to:5,  heads:10},
+  {from:6, to:10, heads:5},
+];
+const WAR_PLACES = 10;                                   // how many places win something
+const warPrize = place => WAR_PRIZES.find(p => place >= p.from && place <= p.to) || null;
+const nth = n => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
+/* "1st", "4th and 5th", "6th to 10th" */
+const warPlaces = p => p.from === p.to ? nth(p.from) : `${nth(p.from)} ${p.to === p.from + 1 ? 'and' : 'to'} ${nth(p.to)}`;
+/* A prize for the standings: weapon and heads, each with its picture. */
+function warPrizeHtml(p){
+  const w = p.weapon && PRODUCTS[p.weapon];
+  return (w ? `${w.icon} <b>${w.name}</b> + ` : '') + `${KH} <b>${p.heads} King's Heads</b>`;
+}
+/* The same in plain words, for a tooltip: "a Tactical Nuke and 30 King's Heads". */
+const warPrizeWords = p => (p.weapon ? `a ${PRODUCTS[p.weapon].name} and ` : '') + `${p.heads} King's Heads`;
+/* Several places on one line, for a banner or the home card:
+   "1st: Tactical Nuke + 30 King's Heads · 2nd: Hellfire Missile + 20 · ..." */
+const warPrizeLine = (list, plain) => list.map((p, i) => (plain ? warPlaces(p) : `<b>${warPlaces(p)}</b>`) + ': '
+  + (p.weapon ? `${PRODUCTS[p.weapon].icon} ${PRODUCTS[p.weapon].name} + ${p.heads}${i ? '' : " King's Heads"}`
+              : `${p.heads} King's Heads`)).join(' · ');
 let CAN_GIFT = false;                         // a staff account (backend/016); the server's answer, asked at start-up
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const warMonth = season => MONTHS[(+String(season).slice(5, 7) || 1) - 1];
@@ -5736,7 +5767,7 @@ function warEnds(w){
 function renderWar(){
   const card = $('#war-card');
   $('#board-teaser').textContent = !WAR ? 'The deadliest players on GoreChess, ranked by rating.'
-    : PRIZES_ON ? 'The Monthly War and the all-time ranks. Prizes for the top 3 every month.'
+    : PRIZES_ON ? `The Monthly War and the all-time ranks. Prizes for the top ${WAR_PLACES} every month.`
     : 'The deadliest players on GoreChess: this month and all time.';
   if(!WAR){ card.hidden = true; return; }
   card.hidden = false;
@@ -5745,7 +5776,7 @@ function renderWar(){
     : WAR.games ? `Your score: ${WAR.score}`
     : 'Everyone starts at 0. Win a rated game to get on the board.';
   $('#war-prize').innerHTML = (PRIZES_ON
-    ? `1st wins a 🚀 Hellfire Missile · 2nd wins a 💣 Mortar Strike · 3rd wins ${KH} ${WAR_THIRD_HEADS} King's Heads · `
+    ? `<span class="wc-up">Bigger prizes: the top ${WAR_PLACES} win.</span> ${warPrizeLine(WAR_PRIZES.filter(p => p.weapon), true)} · `
     : 'Scores reset every month · ') + warEnds(WAR);
 }
 /* Asks the server where this player stands. Resolves to the standing before
@@ -5782,8 +5813,8 @@ async function refreshWarBoard(seq){
   $('#lb-title').textContent = `🏆 ${warMonth(s.season).toUpperCase()} WAR`;
   $('#lb-sub').textContent = `${s.total} fighter${s.total===1?'':'s'} this month · ${warEnds({endsAt:s.endsAt, skew})} · score, then wins, then kills`;
   prize.innerHTML = (PRIZES_ON
-      ? '🥇 <b>1st place</b> wins a 🚀 <b>Hellfire Missile</b> · 🥈 <b>2nd place</b> wins a 💣 <b>Mortar Strike</b>'
-        + ` · 🥉 <b>3rd place</b> wins ${KH} <b>${WAR_THIRD_HEADS} King's Heads</b>`
+      ? `<span class="lp-head">BIGGER PRIZES: THE TOP ${WAR_PLACES} NOW WIN</span>`
+        + WAR_PRIZES.map(p => `<span class="lp-row"><span class="lp-pl">${p.from === p.to ? ['🥇','🥈','🥉'][p.from - 1] + ' ' : ''}${warPlaces(p)}:</span> ${warPrizeHtml(p)}</span>`).join('')
         + '<small>Free to enter. Everyone\'s score goes back to 0 on the 1st of every month, so every month is anyone\'s. '
         + 'Rated games only: vs Bot or Live 1v1. A game where a weapon is fired counts for half. '
         + 'Tougher bots pay more: from 0, a win is +8 vs Fodder, +20 vs a Soldier and +33 vs a Warlord. '
@@ -5798,11 +5829,11 @@ async function refreshWarBoard(seq){
   const me  = s.rows.find(r=>r.me);
   const row = r => {
     const pp = r.place;                                      // the prize place: staff accounts left out
-    const pz = PRIZES_ON && pp && pp <= 3 && r.score > 0;    // a score of 0 wins nothing
+    const pz = PRIZES_ON && pp && r.score > 0 ? warPrize(pp) : null;    // a score of 0 wins nothing
     return `<div class="lb-row${r.me?' me':''}${r.rank<=3?' top'+r.rank:''}">
       <span class="rk">#${r.rank}</span><span class="av">${esc(r.av || DEFAULT_AV)}</span>
       <span class="nm">${esc(r.name)}</span>${r.me || r.staff ? `<span class="you">(${[r.me && 'you', r.staff && 'staff'].filter(Boolean).join(' · ')})</span>` : ''}
-      ${pz ? `<span class="pz" title="On course for ${['a Hellfire Missile','a Mortar Strike',WAR_THIRD_HEADS+" King's Heads"][pp-1]}">${['🚀','💣',KH][pp-1]}</span>` : ''}
+      ${pz ? `<span class="pz" title="On course for ${warPrizeWords(pz)}">${pz.weapon ? PRODUCTS[pz.weapon].icon : KH}</span>` : ''}
       <span class="rt">${r.score}</span>
       <span class="rec">${r.wins}W ${r.losses}L ${r.draws}D</span>
       <span class="kl">${r.kills} ☠</span></div>`;
@@ -6225,10 +6256,11 @@ function anncClose(){
 /* The news of the war itself. Only once the server is really running it. */
 function announceWar(){
   if(!PRIZES_ON || !WAR) return;
-  anncPush({id:'monthly-war-1', icon:'🏆',
-    html:'<b>NEW: THE MONTHLY WAR.</b> Competitions and prizes, every month. Everyone\'s score starts at 0 on the 1st. '
-       + 'Finish the month <b>#1</b> and win a free 🚀 <b>Hellfire Missile</b>. Finish <b>#2</b> and win a 💣 <b>Mortar Strike</b>.'
-       + ` Finish <b>#3</b> and win ${KH} <b>${WAR_THIRD_HEADS} King's Heads</b>.`,
+  /* 'war-prizes-2', not 'monthly-war-1': whoever closed the first banner is
+     told once more, because the prizes went up on 2026-12-21 (backend/030). */
+  anncPush({id:'war-prizes-2', icon:'🏆',
+    html:`<b>THE MONTHLY WAR PRIZES JUST GOT BIGGER.</b> The top ${WAR_PLACES} now win, every month. `
+       + warPrizeLine(WAR_PRIZES) + '. Everyone\'s score starts at 0 on the 1st.',
     cta:'See the standings ›', go:openWarBoard});
 }
 /* "You won" for every prize this account has been paid and not yet been told
@@ -6435,21 +6467,30 @@ async function announcePrizes(){
   let won = [];
   try{ won = await Backend.prizes(); }
   catch(e){ console.warn('prizes unavailable', e); return; }
+  /* One banner for each place won. A place's weapon is the receipt
+     YYYY-MM-<place> and its heads YYYY-MM-<place>h (backend/030); a month paid
+     by the older rule has one receipt a place, a weapon or ten heads. */
+  const places = new Map();
   for(const w of won){
-    const m = /^(\d{4})-(\d{2})-(\d)$/.exec(w.id), pr = PRODUCTS[w.product];
-    const pack = HEAD_PACKS[w.product];        // third place: a prize row that names a heads pack (backend/014)
-    if(!m || !(pr || pack)) continue;
-    if(pack){
-      anncPush({id:'prize-' + w.id, first:true, icon:'🎖️',
-        html:`<b>YOU WON.</b> You finished <b>#${m[3]}</b> in the ${MONTHS[+m[2] - 1]} War. `
-           + `${KH} <b>${WAR_THIRD_HEADS} King's Heads</b> are yours to spend in the Trophy Hall.`,
-        cta:'Open the Trophy Hall ›', go:()=>{ if(HALL_ON) openHall(); }});
-      continue;
-    }
-    anncPush({id:'prize-' + w.id, first:true, icon:'🎖️',
-      html:`<b>YOU WON.</b> You finished <b>#${m[3]}</b> in the ${MONTHS[+m[2] - 1]} War. A free ${pr.icon} <b>${pr.name}</b> `
-         + 'is in your arsenal: five bot uses and one live charge.',
-      cta:'Open the Black Market ›', go:()=> $('#btn-store').click()});
+    const m = /^(\d{4})-(\d{2})-(\d{1,2})h?$/.exec(w.id);
+    if(!m) continue;
+    const key = `${m[1]}-${m[2]}-${+m[3]}`;
+    const p = places.get(key) || {month:+m[2], place:+m[3], weapon:null, heads:0};
+    if(PRODUCTS[w.product]) p.weapon = PRODUCTS[w.product]; else p.heads += w.heads|0;
+    places.set(key, p);
+  }
+  for(const [key, p] of places){
+    if(!p.weapon && !(p.heads > 0)) continue;
+    const heads = p.heads > 0 ? `${KH} <b>${p.heads} King's Heads</b>` : '';
+    const got = p.weapon
+      ? `A free ${p.weapon.icon} <b>${p.weapon.name}</b> is in your arsenal`
+        + (p.weapon.key === 'nuke' ? ': unlimited against bots, one charge against a real opponent' : ': five bot uses and one live charge')
+        + (heads ? `. ${heads} are in your Trophy Hall.` : '.')
+      : `${heads} are yours to spend in the Trophy Hall.`;
+    anncPush({id:'prize-' + key, first:true, icon:'🎖️',
+      html:`<b>YOU WON.</b> You finished <b>#${p.place}</b> in the ${MONTHS[p.month - 1]} War. ${got}`,
+      cta: p.weapon ? 'Open the Black Market ›' : 'Open the Trophy Hall ›',
+      go: p.weapon ? ()=> $('#btn-store').click() : ()=>{ if(HALL_ON) openHall(); }});
   }
 }
 
