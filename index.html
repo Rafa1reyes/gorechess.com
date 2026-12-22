@@ -667,6 +667,16 @@
   .fr-card.daily-done{cursor:default; opacity:.8;}
   .fr-card.daily-done:hover{border-color:#382630; transform:none;}
   .daily-h{color:var(--dim); letter-spacing:2px; font-size:11.5px; margin:10px 2px 2px;}
+  /* notifications (034) */
+  #push-row{margin:2px 0 10px; font-size:13px;}
+  #push-row[hidden]{display:none;}
+  #push-toggle{color:#e6c98c; background:#2a1d08; border:1px solid #7a5510; border-radius:999px;
+    padding:7px 15px; font-size:12.5px; letter-spacing:.3px; cursor:pointer;}
+  #push-toggle:hover{border-color:var(--gold); color:#fff6da;}
+  #push-toggle:disabled{opacity:.6; cursor:default;}
+  #push-rem-wrap{display:block; margin-top:8px; color:var(--dim); cursor:pointer;}
+  #push-rem-wrap[hidden]{display:none;}
+  #push-note{color:var(--dim); font-size:12px; margin-top:6px; min-height:0;}
 
   /* profile modal */
   .prof-av{font-size:58px; line-height:1; margin-bottom:4px;}
@@ -1299,6 +1309,11 @@
     <p class="sub" id="daily-sub">Move when you can. Each move has up to three days. Rated.</p>
     <div class="fr-list" id="daily-list"></div>
     <button class="go" id="daily-new">CHALLENGE SOMEONE</button><br>
+    <div id="push-row" hidden>
+      <button id="push-toggle" type="button"></button>
+      <label id="push-rem-wrap" hidden><input type="checkbox" id="push-rem"> Also a daily reminder (first-win bonus, Monthly War)</label>
+      <div id="push-note"></div>
+    </div>
     <button class="linkish" data-close>close</button>
   </div>
 </div>
@@ -1754,6 +1769,14 @@ const Local = {
   linkPeek(){ return Promise.resolve(null); },
   linkTake(){ return Promise.resolve({ok:false, reason:'offline'}); },
   dailyStart(){ return Promise.resolve({ok:false, reason:'offline'}); },
+  /* No notifications offline (034): no key, so the switch never shows. */
+  pushKey(){ return Promise.resolve(null); },
+  pushSubscribe(){ return Promise.resolve(null); },
+  pushUnsubscribe(){ return Promise.resolve(false); },
+  pushReminders(){ return Promise.resolve(false); },
+  pushTest(){ return Promise.resolve(false); },
+  /* No starter pack offline (035). */
+  starterOpen(){ return Promise.resolve(false); },
 };
 
 /* =====================================================================
@@ -1799,6 +1822,12 @@ const WEAPONS = ['hellfire', 'mortar'];
    credits a pack by that tag and by nothing else, because a pack can cost the
    same as a weapon. Packs have no holiday tiers. */
 const HEAD_PACKS = {
+  /* The starter pack (backend/035): 40 heads for $1.99, once per account;
+     the numbers must match gc_head_packs and shop.ts. Its `link` stays empty
+     until the Stripe Payment Link exists (metadata product=starter), and an
+     empty link keeps the row off the website; in the Play app it shows once
+     Play has the product 'starter'. */
+  starter:  {key:'starter',  heads:40,  bonus:0,  nuke:false, price:1.99, link:'', starter:true},
   heads10:  {key:'heads10',  heads:10,  bonus:0,  nuke:false, price:5,   link:'https://buy.stripe.com/4gMbJ10pO3AvaGC6WG67S0e'},
   heads20:  {key:'heads20',  heads:20,  bonus:5,  nuke:false, price:10,  link:'https://buy.stripe.com/4gM00j1tS1sn9Cy80K67S0f'},
   heads40:  {key:'heads40',  heads:40,  bonus:10, nuke:false, price:20,  link:'https://buy.stripe.com/14A14n4G48UPeWS4Oy67S0g'},
@@ -2030,6 +2059,17 @@ const LINK = {code:null, name:''};
     LINK.code = sessionStorage.getItem('gorechess_link');
   }catch(e){ LINK.code = m ? m[1].toLowerCase() : null; }
   if(m && !CAME_FROM_LINK){ try{ history.replaceState(null, '', RETURN_URL); }catch(e){} }
+})();
+/* A tapped notification (034) opens https://gorechess.com/?m=<match id>.
+   Kept in memory and taken out of the address bar; pushGo opens that board
+   once the list of matches is in. */
+const PUSH_M = /[?&]m=([0-9a-fA-F-]{36})(?:[&#]|$)/;
+let PUSH_GO = null;
+(()=>{
+  const m = PUSH_M.exec(location.search);
+  if(!m) return;
+  PUSH_GO = m[1].toLowerCase();
+  if(!CAME_FROM_LINK){ try{ history.replaceState(null, '', RETURN_URL); }catch(e){} }
 })();
 
 function makeSupabaseBackend(){
@@ -2928,6 +2968,42 @@ function makeSupabaseBackend(){
       const {data, error} = await sb.rpc('gc_daily_start', {p_to: id});
       if(error) throw error;
       return data ? {ok:!!data.ok, reason:data.reason || null, seat:dailySeat(data)} : null;
+    },
+    /* Notifications (034). pushKey answers null on a server without 034 or
+       without its keys, and the page then shows no switch. */
+    async pushKey(){
+      const {data, error} = await sb.rpc('gc_push_key');
+      if(noSuchRpc(error)) return null;
+      if(error) throw error;
+      return (typeof data === 'string' && data) ? data : null;
+    },
+    async pushSubscribe(k){
+      const {data, error} = await sb.rpc('gc_push_subscribe', {p_endpoint:k.endpoint, p_p256dh:k.p256dh, p_auth:k.auth});
+      if(error) throw error;
+      return data ? {ok:!!data.ok, reminders:data.reminders !== false} : null;
+    },
+    async pushUnsubscribe(endpoint){
+      const {error} = await sb.rpc('gc_push_unsubscribe', {p_endpoint: endpoint});
+      if(error) throw error;
+      return true;
+    },
+    async pushReminders(on){
+      const {error} = await sb.rpc('gc_push_reminders', {p_on: !!on});
+      if(error) throw error;
+      return true;
+    },
+    async pushTest(){
+      const {data, error} = await sb.rpc('gc_push_test');
+      if(error) throw error;
+      return !!(data && data.ok);
+    },
+    /* The starter pack (035): still open to this account? false on a server
+       without 035. */
+    async starterOpen(){
+      const {data, error} = await sb.rpc('gc_starter_open');
+      if(noSuchRpc(error)) return false;
+      if(error) throw error;
+      return data === true;
     },
   };
   return B;
@@ -5851,9 +5927,56 @@ function refreshStore(){
   $('#store-owned').textContent = '';
   refreshStoreHeads();
   refreshPacks();
+  starterAsk(false);
 }
 /* King's Heads packs: a row shows only when this build can sell that pack. */
-const packOnSale = p => HALL_ON && !IOS_APP && (STORE_PLAY ? PLAY_ITEMS.has(p.key) : !!p.link);
+const packOnSale = p => HALL_ON && !IOS_APP && (!p.starter || (STARTER.open && !starterHeld()))
+  && (STORE_PLAY ? PLAY_ITEMS.has(p.key) : !!p.link);
+/* The starter pack is once per account (backend/035). STARTER.open is the
+   server's word (gc_starter_open: no starter pack on this account yet); a
+   server without 035 says no, and the row never shows. After a checkout that
+   may or may not have been paid, the offer is put away for a quarter of an
+   hour: a second starter pack is credited at the ordinary fifty cents a
+   head, and nobody should pay for that by accident. */
+const STARTER = {open:false, at:0, busy:false};
+const STARTER_HOLD_KEY = 'gorechess_starter_hold';
+function starterHeld(){
+  try{ return Date.now() - (+localStorage.getItem(STARTER_HOLD_KEY) || 0) < 15*60000; }catch(e){ return false; }
+}
+function starterHold(){
+  try{ localStorage.setItem(STARTER_HOLD_KEY, String(Date.now())); }catch(e){}
+  refreshPacks();
+}
+async function starterAsk(force){
+  if(!ONLINE || STARTER.busy || typeof Backend.starterOpen !== 'function') return;
+  if(!force && Date.now() - STARTER.at < 5000) return;
+  STARTER.busy = true;
+  try{
+    const was = STARTER.open;
+    STARTER.open = !!(await Backend.starterOpen());
+    STARTER.at = Date.now();
+    if(was !== STARTER.open) refreshPacks();
+    if(!STARTER.open) starterUntell();
+  }catch(e){ console.warn('starter pack check failed', e); }
+  finally{ STARTER.busy = false; }
+}
+/* The offer is used or gone: its banner, if it is still up, goes too. */
+function starterUntell(){
+  const i = ANNC.findIndex(a => a.id === 'starter-pack-1');
+  if(i < 0) return;
+  ANNC.splice(i, 1);
+  renderAnnc();
+}
+/* Told once, on the home page, to a player who has finished a few games and
+   can actually buy it here. */
+function starterTell(){
+  const p = HEAD_PACKS.starter;
+  if(!packOnSale(p) || (P.games|0) < 3) return;
+  const price = PLAY_PRICES[p.key] || '$' + p.price;
+  anncPush({id:'starter-pack-1', icon:'👑',
+    html:`<b>STARTER PACK.</b> ${p.heads} King's Heads for ${esc(price)}, once per account. With your welcome heads that is a Mortar.`,
+    cta:'See it ›', go:()=>{ anncClose(); $('#btn-hall-heads').onclick(); }});
+}
 function refreshPacks(){
   let any = false;
   for(const p of Object.values(HEAD_PACKS)){
@@ -5869,6 +5992,7 @@ function refreshPacks(){
   }
   $('#store-heads').hidden = !any;
   $('#hall-buy').hidden = !any;
+  starterTell();
 }
 /* ---------------- leaderboard ---------------- */
 let LB_SEQ = 0;   // a load that finishes after a newer one started is dropped
@@ -7921,6 +8045,8 @@ function dailyRender(){
 function openDailyList(){
   if(!DAILY.on) return;
   dailyRender();
+  PUSH.note = '';
+  pushPaint();
   openOv('#ov-daily');
   dailyAsk(true);
   linkWarm();
@@ -8095,6 +8221,8 @@ async function initDaily(){
   dailyNews();
   linkWarm();
   linkArrive();
+  initPush();
+  if(PUSH_GO){ const id = PUSH_GO; PUSH_GO = null; pushGo(id); }
   setInterval(()=> dailyAsk(false), 30000);                  // dailyAsk itself skips a hidden page
   document.addEventListener('visibilitychange', ()=>{
     if(document.hidden) return;
@@ -8102,6 +8230,160 @@ async function initDaily(){
     if(G && G.daily && !G.over) relayTick();                 // the board they left open
   });
 }
+
+/* ── Notifications (backend/034): Web Push through the site's own service
+   worker (/sw.js, which shows notes and caches nothing). On the website and
+   in the Play app (a TWA is Chrome; the app itself shows the notes). Never
+   in the iOS app (its web view has no Web Push) and never on a portal build
+   (PUSH_SITE is false there: a portal has no /sw.js). The switch shows only
+   when the server has 034 AND its keys, so this page can ship before them.
+   "On" is what the browser says: its own push subscription, made with the
+   server's current key. ── */
+const PUSH_SITE = true;
+const PUSH = {can:false, key:null, on:false, reminders:true, busy:false, note:''};
+function pushBytes(b64){
+  const t = atob(b64.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - b64.length % 4) % 4));
+  return Uint8Array.from(t, c => c.charCodeAt(0));
+}
+function pushSameKey(sub){
+  try{
+    const a = new Uint8Array(sub.options.applicationServerKey), b = pushBytes(PUSH.key);
+    return a.length === b.length && a.every((v, i) => v === b[i]);
+  }catch(e){ return false; }
+}
+async function pushSub(){
+  const reg = await navigator.serviceWorker.getRegistration('/');
+  return reg ? reg.pushManager.getSubscription() : null;
+}
+function pushKeys(sub){
+  const j = sub.toJSON(), k = j.keys || {};
+  return {endpoint:j.endpoint, p256dh:k.p256dh, auth:k.auth};
+}
+function pushPaint(){
+  const row = $('#push-row');
+  row.hidden = !PUSH.can;
+  if(!PUSH.can) return;
+  const btn = $('#push-toggle');
+  btn.disabled = PUSH.busy;
+  btn.textContent = PUSH.busy ? 'One moment…'
+    : PUSH.on ? '🔔 Notifications are on · turn off' : '🔔 Tell me when it is my move';
+  $('#push-rem-wrap').hidden = !PUSH.on;
+  $('#push-rem').checked = PUSH.reminders;
+  $('#push-note').textContent = PUSH.note
+    || (!PUSH.on && Notification.permission === 'denied'
+        ? 'Notifications are blocked for this site. Allow them in your browser\'s site settings, then try again.' : '');
+}
+async function pushEnable(){
+  if(!PUSH.can || PUSH.busy || PUSH.on) return;
+  if(Notification.permission === 'denied'){ PUSH.note = ''; pushPaint(); toast('Notifications are blocked for this site in your browser settings.'); return; }
+  PUSH.busy = true; PUSH.note = ''; pushPaint();
+  try{
+    const perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+    if(perm !== 'granted'){ PUSH.note = perm === 'denied' ? '' : 'Not turned on: the browser\'s question was closed.'; return; }
+    const reg = await navigator.serviceWorker.register('/sw.js', {scope:'/'});
+    await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if(sub && !pushSameKey(sub)){ await sub.unsubscribe(); sub = null; }      // made with a key the server no longer has
+    if(!sub) sub = await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:pushBytes(PUSH.key)});
+    const r = await Backend.pushSubscribe(pushKeys(sub));
+    if(!r || !r.ok) throw new Error('the server refused this device');
+    PUSH.on = true; PUSH.reminders = r.reminders;
+    toast('🔔 Notifications are on for this device.');
+    /* Proof that it works, a few seconds on: a push service can refuse a
+       registration it made a second ago. */
+    setTimeout(()=>{ Backend.pushTest().catch(()=>{}); }, 6000);
+  }catch(e){
+    console.warn('notifications could not be turned on', e);
+    PUSH.note = 'Could not turn notifications on. Try again in a moment.';
+  }finally{
+    PUSH.busy = false; pushPaint();
+  }
+}
+async function pushDisable(){
+  if(!PUSH.can || PUSH.busy || !PUSH.on) return;
+  PUSH.busy = true; PUSH.note = ''; pushPaint();
+  try{
+    const sub = await pushSub();
+    if(sub){
+      const ep = sub.endpoint;
+      try{ await sub.unsubscribe(); }catch(e){}
+      try{ await Backend.pushUnsubscribe(ep); }catch(e){ console.warn('notification removal failed', e); }
+    }
+    PUSH.on = false;
+    toast('Notifications are off on this device.');
+  }catch(e){
+    console.warn('notifications could not be turned off', e);
+    PUSH.note = 'Could not turn notifications off. Try again in a moment.';
+  }finally{
+    PUSH.busy = false; pushPaint();
+  }
+}
+$('#push-toggle').onclick = ()=>{ sfx.ui(); if(PUSH.on) pushDisable(); else pushEnable(); };
+$('#push-rem').onchange = async e=>{
+  const want = !!e.target.checked;
+  try{ await Backend.pushReminders(want); PUSH.reminders = want; }
+  catch(err){ console.warn('reminder switch failed', err); e.target.checked = PUSH.reminders; toast('That did not save. Try again.'); }
+};
+/* Asked once, after the first move a player sends in a turn-based match: the
+   moment the answer is obviously yes. A banner, so it waits for the home
+   page; the browser's own question comes only after they press the button. */
+function pushOffer(){
+  if(!PUSH.can || PUSH.on || Notification.permission !== 'default') return;
+  anncPush({id:'push-ask-1', icon:'🔔',
+    html:'Want to know when it is <b>your move</b>? Turn on notifications for your turn-based matches.',
+    cta:'Turn them on ›', go:()=>{ anncClose(); pushEnable(); }});
+}
+/* A tapped "your move" note. Straight to that board when nothing is in the
+   way; otherwise a line of text, never a board pulled from under a game. */
+async function pushGo(id, tries){
+  if(!DAILY.on || !id) return;
+  const gate = document.getElementById('agegate');
+  if(gate && gate.style.display === 'flex'){
+    if((tries|0) < 40) setTimeout(()=> pushGo(id, (tries|0) + 1), 1500);
+    return;
+  }
+  if(G && G.daily && G.matchId === id && $('#scr-game').classList.contains('on')){ relayTick(); return; }   // already on it
+  await dailyAsk(true);
+  const m = DAILY.matches.find(x => x.matchId === id);
+  const ov = document.querySelector('.overlay.on');
+  if(!$('#scr-home').classList.contains('on') || (ov && ov.id !== 'ov-daily')){
+    if(m && m.myTurn) toast(`It is your move against ${m.name}.`);
+    return;
+  }
+  if(m){ closeOv('#ov-daily'); openDaily(m); }
+  else openDailyList();
+}
+async function initPush(){
+  if(PUSH.can || !PUSH_SITE || IOS_APP || !ONLINE || !DAILY.on) return;
+  if(!window.isSecureContext || !('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return;
+  let key = null;
+  try{ key = await Backend.pushKey(); }catch(e){ console.warn('notification check failed', e); return; }
+  if(!key) return;                         // a server without 034, or without its keys
+  PUSH.key = key; PUSH.can = true;
+  try{
+    const sub = Notification.permission === 'granted' ? await pushSub() : null;
+    if(sub && pushSameKey(sub)){
+      /* Saved again at every start: the device follows the account in use on
+         this browser, and comes back if the server had dropped it. */
+      const r = await Backend.pushSubscribe(pushKeys(sub));
+      PUSH.on = !!(r && r.ok);
+      if(r) PUSH.reminders = r.reminders;
+    }
+  }catch(e){ console.warn('notification state failed', e); }
+  pushPaint();
+}
+/* The service worker's word that a note was tapped while this page was open.
+   Listened for from the first moment, whatever else is ready: before the
+   list of matches is in, the id waits in PUSH_GO for initDaily. */
+try{
+  if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e=>{
+    const d = e.data;
+    if(!d || d.gc !== 'open' || typeof d.url !== 'string') return;
+    const m = PUSH_M.exec(d.url);
+    if(!m) return;
+    if(DAILY.on) pushGo(m[1].toLowerCase()); else PUSH_GO = m[1].toLowerCase();
+  });
+}catch(e){}
 
 /* menu wiring */
 $('#btn-bot').onclick = ()=>{ sfx.ui(); pendingTc = null; $('#bot-sub').textContent = 'Bot games are rated.'; openOv('#ov-bot'); };
@@ -8666,6 +8948,7 @@ async function buyProduct(product, btn){
         'It usually appears within a minute; reopen this page to check. If it still is not here, ' +
         'email spindola.software@gmail.com with your receipt and we will sort it out.');
       toast('Payment not confirmed yet — see the note above.');
+      if(pack && pack.starter) starterHold();          // it may have been paid: not offered again for now
       return;
     } else if(res.reason === 'play_pending'){
       /* Google Play: these three come back only after the player paid (or
@@ -8688,6 +8971,7 @@ async function buyProduct(product, btn){
         'every time you open the Black Market, and the item lands as soon as the server confirms it. ' +
         'If it is still missing after a day: ' + SUPPORT_EMAIL);
       toast('Paid, not delivered yet — see the note above.');
+      if(pack && pack.starter) starterHold();
       return;
     } else if(res.reason === 'cancelled'){
       toast('Purchase cancelled — nothing was charged.');
@@ -8721,7 +9005,8 @@ async function buyProduct(product, btn){
   }
   const got = Math.max(0, (P.heads|0) - h0);
   const free = got ? ` Plus ${got} free King's Heads.` : '';
-  toast(pack ? `👑 ${pack.total} King's Heads added${pack.nuke ? ', and one Tactical Nuke' : ''}. You hold ${P.heads|0}.`
+  if(pack && pack.starter){ STARTER.open = false; STARTER.at = Date.now(); starterUntell(); }   // it has landed: the offer is used
+  toast(pack ? `👑 ${pack.starter ? (got || pack.total) : pack.total} King's Heads added${pack.nuke ? ', and one Tactical Nuke' : ''}. You hold ${P.heads|0}.`
       : product === 'nuke' ? '☢️ Armed. Unlimited bot nukes, plus one charge for a live opponent.' + free
       : `${pr.icon} Armed. Five bot uses, plus one charge for a live opponent.` + free);
   saveProfile();
@@ -8731,8 +9016,9 @@ $('#store-packs').innerHTML = Object.values(HEAD_PACKS).map(p => `
   <div class="prod" data-product="${p.key}" hidden>
     <div class="prod-ic">${KH}</div>
     <div class="prod-body">
-      <div class="prod-nm">${p.heads} King's Heads <span class="prod-pr">$${p.price}</span></div>
-      <div class="prod-d">${p.nuke ? '<b>+ a free Tactical Nuke.</b> Unlimited against bots, one charge against a real opponent.'
+      <div class="prod-nm">${p.starter ? 'Starter Pack: ' : ''}${p.heads} King's Heads <span class="prod-pr">$${p.price}</span></div>
+      <div class="prod-d">${p.starter ? '<b>Once per account.</b> A nickel a head instead of fifty cents. With your welcome heads, enough for a Mortar.'
+                         : p.nuke ? '<b>+ a free Tactical Nuke.</b> Unlimited against bots, one charge against a real opponent.'
                          : p.bonus ? `<b>+ ${p.bonus} free.</b> ${p.total} heads in all.` : 'Fifty cents a head.'}</div>
     </div>
     <button class="go prod-buy" data-buy="${p.key}">BUY — $${p.price}</button>
@@ -9345,8 +9631,10 @@ function relaySend(res){
   if(relay) relay.applied = Math.max(relay.applied, ply + 1);
   Backend.submitMove(matchId, ply, uci, res.san, fen).then(()=>{
     if(!G || !G.daily || G.matchId !== matchId) return;
-    if(!G.over && !G.dailyTold){ G.dailyTold = true; feed('✓ Move sent. Leave when you like: the match waits under Turn-Based Matches.', true); }
+    const first = !G.over && !G.dailyTold;
+    if(first){ G.dailyTold = true; feed('✓ Move sent. Leave when you like: the match waits under Turn-Based Matches.', true); }
     if(G.opp && G.opp.id) nudge({k:'daily', to:G.opp.id});      // their page looks now, if it is open
+    if(first){ try{ pushOffer(); }catch(e){ console.warn('notification offer failed', e); } }   // never this move's problem
   }).catch(e=>{
     console.error('server rejected our move', e);
     toast('Out of sync with your opponent — resyncing.');
@@ -9690,6 +9978,7 @@ if(typeof Chess === 'undefined'){
       Backend.canGift().then(v => { CAN_GIFT = !!v; syncGiftUI(); }).catch(e => console.warn('gift check failed', e));
     initSocial();                             // real friends, challenges and the board, if the server has 018
     initDaily();                              // turn-based matches and challenge links, if the server has 033
+    starterAsk(true);                         // the starter pack, if the server has 035 and this account has not had it
     if(!P.username) openIdentity(true);      // no handle yet — required before play
     if(!ONLINE) toast('Offline — playing locally. Progress won\'t sync.');
   })();
