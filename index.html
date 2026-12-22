@@ -825,7 +825,7 @@
   <!-- The message board (backend/018, website only: BOARD_ON). chatSync() shows it. -->
   <aside class="home-board" id="home-board" hidden>
     <div class="hb-head">💬 MESSAGE BOARD</div>
-    <div class="chat-rules">No rules, no reports, no bans. Every message is deleted one hour after it is posted. Adults only.</div>
+    <div class="chat-rules">No rules, no reports, no bans. Every message is deleted <span id="chat-life">24 hours</span> after it is posted. Adults only.</div>
     <div class="chat-list" id="chat-list"><div class="chat-empty" id="chat-empty" hidden>Nothing here. Say something.</div></div>
     <div class="chat-row">
       <input id="chat-input" type="text" maxlength="280" autocomplete="off" placeholder="Say something…" enterkeyhint="send" spellcheck="true">
@@ -1373,16 +1373,23 @@ const IOS_TXT = (web, ios) => IOS_APP ? ios : web;
    also exists in ordinary Chrome for Android (it only ANSWERS inside the
    app), and the android-app:// referrer is there on the first load only and
    names whichever app opened the page. So: our own package as the referrer,
-   or the mark an earlier load left, says yes straight away; otherwise
-   boardGate() asks playBillingService(), the test the store itself uses.
-   The mark lives in Chrome's storage, which the app shares with the browser
-   on that phone: hiding the board in both is the safe mistake. */
+   or the mark an earlier load in this same tab left, says yes straight away;
+   otherwise boardGate() asks playBillingService(), the test the store itself
+   uses.
+   The mark is kept per tab (sessionStorage): the app's tab is its own, so it
+   stays marked for as long as the app is open, and a tab in Chrome never is.
+   Until 2026-12-21 it was in localStorage, which the app shares with Chrome
+   on the same phone, so one visit to the app hid the board on the website on
+   that phone for good. That old mark is removed here. */
 const PLAY_MARK = 'gc_play_app';
-let IN_PLAY_APP = /^android-app:\/\/com\.spindola\.gorechess(\/|$)/.test(document.referrer || '')
-               || (()=>{ try{ return localStorage.getItem(PLAY_MARK) === '1'; }catch(e){ return false; } })();
+try{ localStorage.removeItem(PLAY_MARK); }catch(e){}
+const playMark    = ()=>{ try{ return sessionStorage.getItem(PLAY_MARK) === '1'; }catch(e){ return false; } };
+const playMarkSet = ()=>{ try{ sessionStorage.setItem(PLAY_MARK, '1'); }catch(e){} };
+let IN_PLAY_APP = /^android-app:\/\/com\.spindola\.gorechess(\/|$)/.test(document.referrer || '') || playMark();
+if(IN_PLAY_APP) playMarkSet();      // now, not in boardGate(): that only runs once signed in
 /* The message board (backend/018) is unmoderated by the owner's choice: no
-   word filter, no reports, no bans, and every message is deleted after an
-   hour. Both app stores require reporting, blocking and moderation for
+   word filter, no reports, no bans, and every message is deleted after 24
+   hours (BOARD_LIFE). Both app stores require reporting, blocking and moderation for
    user-written content, so the board exists on the website only. Real
    friends and challenges are NOT gated by this.
    The chat between the two players of a live match (backend/021) is
@@ -1397,7 +1404,7 @@ async function boardGate(){
     if(svc === 'slow') return;
     if(svc) IN_PLAY_APP = true;
   }
-  if(IN_PLAY_APP){ try{ localStorage.setItem(PLAY_MARK, '1'); }catch(e){} return; }
+  if(IN_PLAY_APP){ playMarkSet(); return; }
   BOARD_ON = true;
 }
 /* True once the server answers gc_social_inbox (set after sign-in). Stays
@@ -2641,7 +2648,7 @@ function makeSupabaseBackend(){
        pairedOpp below). Errors are thrown like the neighbours'; the callers
        turn them into a toast. */
 
-    /* Messages newer than `after` (an id), newest first, last hour only. */
+    /* Messages newer than `after` (an id), newest first, the last 24 hours only (backend/025). */
     async boardRead(after){
       const {data, error} = await sb.rpc('gc_board_read', {p_after: Number(after) || 0});
       if(error) throw error;
@@ -7009,7 +7016,16 @@ const CHAT = {
   poll: null, ages: null, busy: false, again: false, pin: false, sending: false,
 };
 const chatShowing = ()=> $('#scr-home').classList.contains('on') && !$('#home-board').hidden;
-const chatAge = exp => { const s = 3600 - (exp - Date.now()) / 1000; return s < 60 ? 'now' : Math.min(59, Math.floor(s / 60)) + 'm'; };
+/* How long a board message lives, in seconds. The server deletes on its own
+   clock (backend/025: 24 hours; 018 had one hour): this number must say the
+   same, and it also words the rule above the board. */
+const BOARD_LIFE = 86400;
+$('#chat-life').textContent = BOARD_LIFE === 3600 ? 'one hour'
+  : BOARD_LIFE % 3600 ? Math.round(BOARD_LIFE / 60) + ' minutes' : BOARD_LIFE / 3600 + ' hours';
+const chatAge = exp => {
+  const s = BOARD_LIFE - (exp - Date.now()) / 1000;
+  return s < 60 ? 'now' : s < 3600 ? Math.floor(s / 60) + 'm' : Math.floor(s / 3600) + 'h';
+};
 
 /* The board is part of the home screen. chatSync() runs whenever that
    screen shows or hides (the observer below) and when the switch is decided
@@ -7061,7 +7077,7 @@ function chatAdd(rows){
     if(!(m.id > 0)) continue;
     if(m.id > CHAT.last) CHAT.last = m.id;
     if(CHAT.msgs.has(m.id) || isBlocked(m.player)) continue;
-    const exp = now + (3600 - (m.age|0)) * 1000;
+    const exp = now + (BOARD_LIFE - (m.age|0)) * 1000;
     if(exp <= now) continue;
     const mine = !!m.player && m.player === P.id;
     const row = rsEl('div', 'chat-msg' + (mine ? ' mine' : ''));
@@ -7085,7 +7101,7 @@ function chatAdd(rows){
   $('#chat-empty').hidden = CHAT.msgs.size > 0;
   if(atBottom) list.scrollTop = list.scrollHeight;
 }
-/* Every 30 s: fresh age labels, and anything past its hour leaves the screen. */
+/* Every 30 s: fresh age labels, and anything past its time (BOARD_LIFE) leaves the screen. */
 function chatAges(){
   if(!chatShowing()){ chatStop(); return; }
   const now = Date.now();
