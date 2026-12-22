@@ -6291,15 +6291,11 @@ async function sendGift(){
    no hover. A tap asks the server for the present, one Mortar per confirmed
    account, and the server alone decides. Given: the gift notice says it, in
    XMAS.text (announceGifts). Had it already, over, or a server without 026:
-   nothing happens and this page stops asking. A guest account is asked to
-   secure itself first, and the present is claimed for it when it comes back
-   secured (refreshAccount). */
+   nothing happens and this page stops asking. Guest accounts are given it
+   like any other (the owner's choice; backend/026 says what that leaves open). */
 const XMAS = {until: Date.UTC(2027, 0, 2, 8), from:'A fellow Groyper', busy:false, done:false,
               text:'A fellow Groyper has gifted you a mortar. Merry Christmas!'};
-const XMAS_WANT = 'gc_xmas_want';
-const xmasOn     = ()=> !IOS_APP && Date.now() < XMAS.until;
-const xmasWant   = on => { try{ on ? localStorage.setItem(XMAS_WANT, '1') : localStorage.removeItem(XMAS_WANT); }catch(e){} };
-const xmasWanted = ()=>{ try{ return localStorage.getItem(XMAS_WANT) === '1'; }catch(e){ return false; } };
+const xmasOn = ()=> !IOS_APP && Date.now() < XMAS.until;
 function xmasShow(){
   const on = xmasOn(), img = $('#xmas-img');
   if(on && !img.getAttribute('src')) img.src = 'xmas-2026.jpg';
@@ -6313,21 +6309,9 @@ async function xmasTap(){
   try{ r = await Backend.holidayGift(); }catch(e){ console.warn('holiday gift unavailable', e); }
   XMAS.busy = false;
   if(r === null) return;                          // the network: the next tap asks again
-  if(r && r.ok){
-    XMAS.done = true; xmasWant(false);
-    ANNC = ANNC.filter(a => a.id !== 'xmas-guest');
-    await announceGifts(true);                    // the notice, from the server's own record of it
-    return;
-  }
   if(r && r.reason === 'busy') return;            // rows held for a moment: the next tap asks again
-  if(r && r.reason === 'guest'){
-    xmasWant(true);
-    anncPush({id:'xmas-guest', first:true, icon:'🎁',
-      html:'<b>There is something here for you.</b> Secure your account first, then tap the picture again.',
-      cta:'Secure my account ›', go:()=> openAccount('link')});
-    return;
-  }
-  XMAS.done = true; xmasWant(false);              // had, over, player, or a server without 026
+  XMAS.done = true;                               // given, had, over, player, or a server without 026
+  if(r && r.ok) await announceGifts(true);        // the notice, from the server's own record of it
 }
 $('#xmas-img').onclick = xmasTap;
 xmasShow();
@@ -7732,7 +7716,6 @@ async function refreshAccount(){
     : IOS_TXT('🔒 Secure your account — it only exists in this browser',
               '🔒 Secure your account — it only exists on this device');
   $('#store-warn').classList.toggle('on', !ACCT.secured);
-  if(ACCT.secured && xmasWanted()) xmasTap();      // a guest tapped the holiday picture, then secured the account
   return ACCT;
 }
 
