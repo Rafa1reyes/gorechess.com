@@ -3,20 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GORECHESS — Every Capture Is An Execution</title>
+<title>GORECHESS — Gore Chess Online. Every Capture Is An Execution</title>
 <!-- Crisp tab icon for anything that understands SVG; the multi-size .ico
      below stays for the browsers and installers that do not. -->
 <link rel="icon" type="image/png" sizes="64x64" href="data:image/png;base64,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">
 <link rel="icon" href="data:image/x-icon;base64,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">
 <link rel="apple-touch-icon" href="/icon-512.png">
-    <meta name="description" content="Chess where every capture is an execution. Same rules you know, considerably less polite.">
+    <meta name="description" content="Gore Chess, free in your browser: real chess rules, and every capture is an animated execution. Fight bots, live 1v1 and the Monthly War. 18+.">
+    <link rel="canonical" href="https://gorechess.com/">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#141014">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="GoreChess">
     <meta property="og:title" content="GORECHESS — Every Capture Is An Execution">
     <meta property="og:description" content="Chess where every capture is an execution. Same rules you know, considerably less polite.">
-    <meta name="twitter:card" content="summary">
+    <meta property="og:url" content="https://gorechess.com/">
+    <meta property="og:image" content="https://gorechess.com/og-image.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="A GoreChess board in the middle of a game, under the GORECHESS title">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="https://gorechess.com/og-image.jpg">
     <meta name="twitter:title" content="GORECHESS — Every Capture Is An Execution">
     <meta name="twitter:description" content="Chess where every capture is an execution. Same rules you know, considerably less polite.">
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"GoreChess","alternateName":"Gore Chess","url":"https://gorechess.com/","image":"https://gorechess.com/og-image.jpg","description":"Real chess where every capture is an animated execution. Play bots, live 1v1 matches and a monthly war with prizes, free in the browser and on Android.","genre":["Chess","Strategy"],"gamePlatform":["Web browser","Android"],"applicationCategory":"Game","operatingSystem":"Any","playMode":["SinglePlayer","MultiPlayer"],"contentRating":"18+","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","name":"Spindola Software"},"installUrl":"https://play.google.com/store/apps/details?id=com.spindola.gorechess"}</script>
 <style>
   :root{
     --bg:#141014; --bg2:#1d151a; --panel:#241a20; --panel2:#2e2028;
@@ -328,6 +338,8 @@
   .kh{display:inline-block; width:1.05em; height:1.05em; vertical-align:-.17em; color:var(--gold); line-height:0;}
   .kh .pcs{width:100%; height:100%; transition:none; stroke:#3a2204; stroke-width:1.2;}
   #home-heads{color:var(--gold); font-weight:bold; white-space:nowrap;}
+  #home-bonus{color:var(--gold); margin-top:3px;}
+  #home-bonus[hidden], #get-app[hidden]{display:none;}
   .hall-wrap{max-width:760px; margin:8px auto 40px; padding:0 2px;}
   .hall-bal{display:flex; align-items:center; justify-content:center; gap:14px; background:linear-gradient(180deg,#2a1c08,#17100a); border:1px solid #8a5a12; border-radius:14px; padding:14px 18px; margin:10px auto 6px; width:fit-content; max-width:100%;}
   .hall-bal .kh{font-size:44px; flex:none;}
@@ -817,6 +829,7 @@
       <div class="me-name"><span id="home-av">🧟</span><span id="home-name">—</span><button class="name-edit" id="btn-edit-name" title="Change your name">✏️</button></div>
       <div class="r" id="home-rating">800</div>
       <div class="sub"><span class="lg-name" id="home-league">Wood League</span> · <span id="home-record">0W 0L 0D</span> · <span id="home-kills" style="color:var(--blood2)">0 kills</span><span id="home-heads" hidden></span></div>
+      <div class="sub" id="home-bonus" hidden></div>
     </div>
   </div>
 
@@ -842,6 +855,7 @@
     <button class="mbtn" id="btn-board"><span class="ic">🏅</span><span><b>Leaderboard</b><span class="d" id="board-teaser">The deadliest players on GoreChess, ranked by rating.</span></span></button>
     <button class="mbtn" id="btn-friends"><span class="ic">👥</span><span><b>Friends</b><span class="d">Add allies, answer requests, challenge them.</span></span><span class="mbtn-badge" id="friends-badge"></span></button>
     <button class="mbtn" id="btn-store"><span class="ic">☢️</span><span><b>Black Market</b><span class="d" id="store-teaser">Tactical nuke — $100. One shot, instant win, any match.</span></span></button>
+    <button class="mbtn" id="btn-share"><span class="ic">📣</span><span><b>Invite a Friend</b><span class="d">Send the arena to someone whose king you want.</span></span></button>
     <button id="home-secure">🔒 Secure your account — it only exists in this browser</button>
   </div>
   </div>
@@ -871,6 +885,7 @@
   </div>
   <p class="foot" id="p2w-note">With the purchasable weapons, some people may call this a pay-to-win game, but I think you should be proud if they are used on you. It means that you are so good, someone will spend their hard-earned money just to try to beat you at a free board game.</p>
   <p class="foot">Stylized cartoon violence. GoreChess is a game — the pieces signed waivers.</p>
+  <p class="foot-links" id="get-app" hidden><a href="https://play.google.com/store/apps/details?id=com.spindola.gorechess" target="_blank" rel="noopener">📱 Get the Android app on Google Play</a></p>
   <p class="foot-links" id="foot-links" style="display:none"><a href="https://gorechess.com/privacy.html" target="_blank" rel="noopener">Privacy Policy</a> · <a href="mailto:spindola.software@gmail.com?subject=GoreChess%20support">Support</a></p>
 </div>
 
@@ -1112,6 +1127,7 @@
     </div>
     <button class="sbtn" id="go-gift" style="display:none"></button>
     <button class="sbtn" id="go-friend" style="display:none"></button>
+    <button class="sbtn" id="go-share" style="display:none">📣 Share this victory</button>
   </div>
 </div>
 
@@ -1122,6 +1138,18 @@
     <div class="go-btns">
       <button class="go" id="cf-yes">CONFIRM</button>
       <button class="sbtn" id="cf-no" style="font-size:16px">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- A beaten bot surrenders (backend/032). No data-close: only its two buttons answer it. -->
+<div class="overlay" id="ov-surr">
+  <div class="modal">
+    <h2>🏳️ THE KING SURRENDERS</h2>
+    <p class="sub">His army is gone. He kneels and waits for the blade. Take his head now, or keep hunting for the checkmate.</p>
+    <div class="go-btns">
+      <button class="go" id="surr-yes">EXECUTE HIM</button>
+      <button class="sbtn" id="surr-no" style="font-size:16px">Keep hunting</button>
     </div>
   </div>
 </div>
@@ -1645,6 +1673,7 @@ const Local = {
   async canGift(){ return false; },
   async myGifts(){ return []; },
   async botStart(){ return null; },
+  async botRules(){ return null; },
 
   /* Offline there is no arena to search, so nobody is ever found and every
      search runs the full countdown into a bot — see findLiveOpponent(). */
@@ -2085,8 +2114,12 @@ function makeSupabaseBackend(){
          suffix and still sends the bare id. What is credited is decided by
          what was PAID, so the suffix is a label, not a claim. */
       const ref = product === 'nuke' ? user.id : user.id + '_' + product;
-      const win = window.open(`${link}?client_reference_id=${encodeURIComponent(ref)}`, '_blank', 'noopener');
+      /* No 'noopener' in the features: with it window.open answers null even
+         when the tab opened, and the buyer was told the window was blocked.
+         The opener is cut by hand instead. */
+      const win = window.open(`${link}?client_reference_id=${encodeURIComponent(ref)}`, '_blank');
       if(!win) return {ok:false, product, charges:before, reason:'popup blocked'};
+      try{ win.opener = null; }catch(e){}
       const deadline = Date.now() + 120000;
       while(Date.now() < deadline){
         await wait(2500);
@@ -2326,6 +2359,13 @@ function makeSupabaseBackend(){
       if(noSuchRpc(error)) return false;
       if(error) throw error;
       return data || {ok:false};
+    },
+    /* What a bot game may rely on (backend/032): {surrender, lead}. null = a server without it. */
+    async botRules(){
+      const {data, error} = await sb.rpc('gc_bot_rules');
+      if(noSuchRpc(error)) return null;
+      if(error) throw error;
+      return data || null;
     },
     async locker(){
       const {data, error} = await sb.rpc('gc_locker');
@@ -4206,6 +4246,57 @@ function piecePoints(ch){
   return pts;
 }
 
+/* ---- A beaten bot surrenders (backend/032) ----------------------------
+   The bot's side has nothing left but its king and pawns, and the player,
+   king still standing, is ahead by SURRENDER_LEAD or more on the usual
+   scale. Then the bot offers its king at the start of its turn, and a game
+   that would have ended as a draw there (the stalemate a beginner walks
+   into with a queen in hand) is a win instead.
+   The referee replays every bot game and holds the same rule
+   (botSurrenders in supabase/functions/_shared/bot-audit-core.ts; its tests
+   cut this function out of this file and compare the two). A referee older
+   than 032 FAILS such a win and two fails mark a cheater, so SURR_ON is
+   true only once the server says the new referee is running. */
+const SURRENDER_POINTS = {p:1, n:3, b:3, r:5, q:9, k:0};
+const SURRENDER_LEAD = 9;
+function botSurrenders(ch, bot){
+  let lead = 0, king = false;
+  for(const row of ch.board()) for(const q of row){
+    if(!q) continue;
+    if(q.color !== bot){ lead += SURRENDER_POINTS[q.type]; if(q.type === 'k') king = true; }
+    else if(q.type !== 'k' && q.type !== 'p') return false;
+    else lead -= SURRENDER_POINTS[q.type];
+  }
+  return king && lead >= SURRENDER_LEAD;
+}
+let SURR_ON = false;                 // gc_bot_rules().surrender
+const SURR_AGAIN = 12;               // plies before a refused offer is made again
+async function syncBotRules(){
+  if(!ONLINE || typeof Backend.botRules !== 'function') return;
+  try{ const r = await Backend.botRules(); SURR_ON = !!(r && r.surrender); }
+  catch(e){ console.warn('bot rules unavailable', e); }
+}
+/* Offline there is no referee and nothing is recorded, so the bot may always give up. */
+function surrenderNow(){
+  return !!G && G.mode === 'bot' && (SURR_ON || !ONLINE)
+      && botSurrenders(G.chess, G.playerColor === 'w' ? 'b' : 'w');
+}
+function offerSurrender(){
+  const g = G, tok = gameToken;
+  setThinking(false);
+  const done = yes => {
+    closeOv('#ov-surr');
+    $('#surr-yes').onclick = null; $('#surr-no').onclick = null;
+    if(tok !== gameToken || G !== g || g.over) return;      // the game moved on without an answer
+    if(yes){ endGame(false, false, true); return; }
+    g.surrAfter = (g.log || []).length + SURR_AGAIN;
+    maybeBotMove();
+  };
+  $('#surr-yes').onclick = ()=>{ sfx.ui(); done(true); };
+  $('#surr-no').onclick  = ()=>{ sfx.ui(); done(false); };
+  openOv('#ov-surr');
+}
+
 const CLK = {timer:null, off:0, rtt:null, beep:0, last:0, seenAt:0, hiddenAt:0};
 /* the clock every deadline is written in: the server's for a live match, this device's otherwise */
 const clockNow = () => Date.now() + (G && G.mode === 'live' ? CLK.off : 0);
@@ -4694,6 +4785,7 @@ function maybeBotMove(){
      must keep its hands off the board. */
   if(!G || G.over || G.mode==='local' || G.mode==='live') return;
   if(G.chess.turn() === G.playerColor) return;
+  if(!G.busy && surrenderNow() && (G.log || []).length >= (G.surrAfter|0)){ offerSurrender(); return; }
   const tok = gameToken;
   const delay = rnd(650, 1600);
   setThinking(true);
@@ -4743,6 +4835,7 @@ function paintGameChrome(){
 
 function startGame(opts){
   gameToken++;
+  closeOv('#ov-surr');
   disarm();
   cancelDrag();
   stopRelay();
@@ -5371,11 +5464,13 @@ const CAUSE_TEXT = {
   material:'insufficient material', repetition:'threefold repetition',
   fifty:'50-move rule', nuke:'by tactical nuke ☢',
   abandoned:'opponent left the arena', time:'time ran out',
+  surrender:'the enemy king surrendered',
 };
 
-async function endGame(resigned=false, nuked=false){
+async function endGame(resigned=false, nuked=false, surrendered=false){
   if(G.over) return;
   G.over = true;
+  closeOv('#ov-surr');       // an offer nobody answered (the clock ran out under it)
   gameToken++;
   disarm();
   stopRelay();
@@ -5399,6 +5494,9 @@ async function endGame(resigned=false, nuked=false){
   else if(resigned){ winner = G.mode==='local' ? (ch.turn()==='w'?'b':'w') : (G.playerColor==='w'?'b':'w'); causeCode = 'resign'; }
   else if(G.timeUp){ const p = G.timeUp; winner = p.w > p.b ? 'w' : p.b > p.w ? 'b' : null; causeCode = 'time'; }
   else if(ch.in_checkmate()){ winner = ch.turn()==='w' ? 'b' : 'w'; causeCode = 'checkmate'; }
+  /* The bot gave up its king, or the board would have been a draw with the
+     bot beaten (backend/032): the player's win either way. */
+  else if(surrendered || surrenderNow()){ winner = G.playerColor; causeCode = 'surrender'; }
   else if(ch.in_stalemate()) causeCode = 'stalemate';
   else if(ch.insufficient_material()) causeCode = 'material';
   else if(ch.in_threefold_repetition()) causeCode = 'repetition';
@@ -5416,7 +5514,7 @@ async function endGame(resigned=false, nuked=false){
     const kEl = loserKingSq && G.pieces.get(loserKingSq);
     sfx.mate();
     haptic('mate');
-    banner(causeCode==='resign'    ? 'SURRENDER'
+    banner(causeCode==='resign' || causeCode==='surrender' ? 'SURRENDER'
          : causeCode==='abandoned' ? 'WALKOVER'
          : causeCode==='checkmate' ? 'CHECKMATE' : causeCode==='time' ? 'TIME' : 'GAME OVER');
     FX.shake = 10;
@@ -5506,12 +5604,14 @@ async function endGame(resigned=false, nuked=false){
     refreshHome();
     if(res) showWarResult();     // not awaited: the verdict does not wait on the monthly board
     showHeadResult(res, score === 1, !!nuked, oldHeads);
+    if(score === 1) askForRating();
   }
   weaponPitch(G.mode !== 'local' && score === 0);
   $('#go-cause').textContent = cause + ((nuked || G.weaponUsed) ? ' · half points (weapons used)' : '');
   $('#go-kills').textContent = `☠ ${G.kills} pieces executed this game`;
   syncGiftUI(); announceGifts();
   syncAllyUI(true);                            // "Add <name> as ally" after a real live match (018)
+  $('#go-share').style.display = (G.mode !== 'local' && score === 1 && !IOS_APP) ? '' : 'none';
   openOv('#ov-go');
   G.lastOpts = {mode:G.mode, playerColor:G.playerColor, opp:G.opp, tc:G.tc || null};
   if(G.demo) Object.assign(G.lastOpts, {demo:G.demo, fen:DEMO_FEN});
@@ -5983,6 +6083,7 @@ function paintDemoBar(){
 /* ---- referee tickets for bot games ---- */
 let TICKETS_OFF = false;   // the server predates 010: gc_apply_result is the only way in
 function openBotTicket(){
+  if(G && G.mode === 'bot') syncBotRules();   // asked again each game: the referee may have been updated since start-up
   if(!G || G.mode !== 'bot' || !ONLINE || TICKETS_OFF || G.botGame) return;
   if(typeof Backend.botStart !== 'function') return;
   const g = G;
@@ -6012,8 +6113,9 @@ async function recordBotResult(score, kills, weapon){
                                          plies:(G.log || []).length, moves:(G.log || []).join(' ')});
       if(r && r.ok){
         if(typeof r.heads === 'number') P.heads = r.heads;
+        if(r.bonus|0) P.bonusOpen = false;          // today's first-win bonus was just paid (031)
         return {rating:r.rating, games:r.games, wins:r.wins, losses:r.losses, draws:r.draws,
-                kills:r.kills, bestLeague:r.best_league, delta:r.delta|0,
+                kills:r.kills, bestLeague:r.best_league, delta:r.delta|0, bonus:r.bonus|0,
                 ticket:true, rated:r.rated !== false, note:r.reason || null};
       }
       if(!r || r.reason !== 'wait') break;          // no ticket after all
@@ -6043,7 +6145,12 @@ async function showHeadResult(res, won, nuked, before){
     if(G !== g) return;
   }
   const got = (P.heads|0) - before;
-  if(got > 0) el.innerHTML = `${KH} <b>+${got} King's Head</b> · you hold ${P.heads|0}`;
+  /* The first win of the day pays extra (031). A ticket says so; a live match
+     is read off the balance, which the locker has just re-read. */
+  const bonus = res.ticket ? (res.bonus|0) : ((P.bonus|0) > 0 && got === 1 + (P.bonus|0) ? P.bonus|0 : 0);
+  if(got > 0) el.innerHTML = `${KH} <b>+${got} King's Head${got === 1 ? '' : 's'}</b>`
+    + (bonus > 0 && got > bonus ? ` · 1 for the king, ${bonus} for your first win today` : '')
+    + ` · you hold ${P.heads|0}`;
   else if(nuked) el.textContent = "No King's Head: a nuke leaves nothing to keep.";
   else return;
   el.classList.add('on');
@@ -6058,6 +6165,8 @@ async function refreshLocker(){
   if(!l){ HALL_ON = false; renderHeads(); return false; }             // a server without 010
   HALL_ON = true;
   P.heads = l.heads|0;
+  P.bonus = l.bonus|0;                 // heads for the first win of the UTC day (031); 0 on a server without it
+  P.bonusOpen = !!l.bonus_open;        // not taken yet today
   P.items = Array.isArray(l.items) ? l.items : [];
   P.loadout = cleanLoad(l.loadout);
   SHOP = {};
@@ -6069,13 +6178,18 @@ function renderHeads(){
   const hh = $('#home-heads');
   $('#btn-hall').hidden = !HALL_ON;
   hh.hidden = !HALL_ON;
+  const hb = $('#home-bonus'), bonusOpen = HALL_ON && (P.bonus|0) > 0 && !!P.bonusOpen;
+  hb.hidden = !bonusOpen;
+  if(bonusOpen) hb.innerHTML = `${KH} First win today: <b>+${P.bonus|0} King's Heads</b>`;
   refreshPacks();
   refreshStoreHeads();                     // the Black Market's rows name the price in heads once the shop has answered
   renderWeaponPromo();                     // its tiles show the price in heads once the shop has answered
   if(!HALL_ON) return;
   const n = P.heads|0;
   hh.innerHTML = ` · ${KH} ${n}`;
-  hh.title = "King's Heads: one for every rated win. Tap to spend them.";
+  hh.title = (P.bonus|0) > 0
+    ? `King's Heads: one for every rated win, and ${P.bonus|0} more for your first win each day. Tap to spend them.`
+    : "King's Heads: one for every rated win. Tap to spend them.";
   $('#hall-teaser').textContent = n > 0
     ? `You hold ${n} King's Head${n === 1 ? '' : 's'}. Spend them on army skins, finishing moves and weapons.`
     : "Win a rated game and keep the king's head. Spend heads on army skins, finishing moves and weapons.";
@@ -6423,9 +6537,16 @@ async function announceGifts(force){
     && !told(g.id));
   if(!fresh.length) return;
   await rereadBalances();
+  /* Gifts the server tags (backend/031) are worded here, one notice each:
+     'xmas11', the eleven heads every player of 2026-12-22 was given, in the
+     owner's own words (the P.S. only while the holiday picture is up), and
+     'welcome', the eleven a new player starts with. */
+  const TAGGED = ['xmas11', 'welcome'];
+  const tagged = fresh.filter(g => g.what === 'heads' && TAGGED.includes(g.note));
   /* one notice per sender: everything they sent, added up per item */
   const by = new Map();
   for(const g of fresh){
+    if(tagged.includes(g)) continue;
     const from = String(g.from || 'GoreChess');
     if(!by.has(from)) by.set(from, {from, ids:[], sum:{}});
     const b = by.get(from);
@@ -6433,6 +6554,17 @@ async function announceGifts(force){
     b.sum[g.what] = (b.sum[g.what]|0) + (g.qty|0);
   }
   const playing = $('#scr-game').classList.contains('on');   // the banner never covers a board
+  for(const g of tagged){
+    const n = g.qty|0, from = String(g.from || 'GoreChess');
+    if(playing) giftPop(from, [giftText('heads', n, true)]);
+    anncPush({id:'gift-' + g.id, gifts:[g.id], first:true, icon: g.note === 'xmas11' ? '🎄' : '🎁',
+      html: g.note === 'xmas11'
+        ? `<b>${esc(from)} has gifted you ${n} King's heads. Merry Christmas!</b>`
+          + (xmasOn() ? ' P.S. Click (or tap) on the Groyper Christmas Photo for another free gift :)' : '')
+        : `<b>Welcome to GoreChess.</b> ${esc(from)} has gifted you ${n} King's Heads to start with. `
+          + `Spend them in the Trophy Hall${(P.bonus|0) > 0 ? `, and win a game each day for ${P.bonus|0} more` : ''}.`,
+      cta:'Open the Trophy Hall ›', go:()=>{ if(HALL_ON) openHall(); }});
+  }
   for(const b of by.values()){
     const kinds = Object.keys(GIFTS).filter(k => b.sum[k] > 0);
     const items = kinds.map(k => giftText(k, b.sum[k], true));
@@ -7548,7 +7680,7 @@ async function initSocial(){
   let box = null;
   try{
     box = await Backend.socialInbox();
-    if(box) await boardGate();
+    if(box){ await boardGate(); getAppSync(); }
   }catch(e){
     /* the network, not a server without 018: that one answers null. Try again. */
     console.warn('social check failed', e);
@@ -7906,6 +8038,39 @@ function acctError(e){
 }
 
 $('#home-secure').onclick = ()=>{ sfx.ui(); openAccount('link'); };
+
+/* ---- Invite a friend. The system's share sheet where there is one, the
+   clipboard otherwise. Nothing about the player goes into the link. ---- */
+const SHARE_URL = 'https://gorechess.com/';
+const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.spindola.gorechess';
+async function shareGame(text){
+  const data = {title:'GoreChess', url:SHARE_URL,
+    text: text || 'GoreChess: real chess where every capture is an execution. Come and lose your head.'};
+  if(typeof navigator.share === 'function'){
+    try{ await navigator.share(data); return; }
+    catch(e){ if(e && e.name === 'AbortError') return; }      // closed the sheet: not an error
+  }
+  try{
+    await navigator.clipboard.writeText(`${data.text} ${data.url}`);
+    toast('Invitation copied. Paste it to a friend.');
+  }catch(e){ toast('Send them to gorechess.com'); }
+}
+$('#btn-share').onclick = ()=>{ sfx.ui(); shareGame(); };
+$('#go-share').onclick = ()=>{ sfx.ui(); shareGame("I just took a king's head on GoreChess, the chess where every capture is an execution. Yours is next."); };
+if(IOS_APP) $('#btn-share').style.display = 'none';      // the site it links to sells things the iOS app must not point at
+/* The Play app only: one plain request for a rating, after a few wins. The
+   same link for everyone and nothing in return, as Play's rules require. */
+function askForRating(){
+  if(!IN_PLAY_APP || (P.wins|0) < 3) return;
+  anncPush({id:'rate-play-1', icon:'⭐',
+    html:'<b>Enjoying the carnage?</b> A rating on Google Play helps other warriors find GoreChess.',
+    cta:'Rate GoreChess ›', go:()=>{ window.open(PLAY_URL, '_blank'); anncClose(); }});
+}
+/* The website on an Android phone: say that there is an app. Only once
+   boardGate() has decided this is not the app itself. */
+function getAppSync(){
+  $('#get-app').hidden = !(BOARD_ON && !IN_PLAY_APP && !IOS_APP && /Android/i.test(navigator.userAgent || ''));
+}
 $('#acct-switch').onclick = ()=>{
   sfx.ui();
   ACCT.mode = ACCT.mode === 'restore' ? 'link' : 'restore';
@@ -9077,6 +9242,7 @@ if(typeof Chess === 'undefined'){
     updateNukeUI();
     startPresence();                          // "Warriors on the battlefield" on the home page
     refreshWar().then(announceWar);           // the Monthly War card, then the news of it
+    syncBotRules();                           // may a beaten bot surrender (032)
     refreshLocker().then(()=>{                // King's Heads: balance, trophies, what is equipped
       if(G && !G.over){ setLoadouts(); reskin(); }   // a resumed game was dressed from the cache
       announceHeads();
