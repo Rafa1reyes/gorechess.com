@@ -1822,12 +1822,12 @@ const WEAPONS = ['hellfire', 'mortar'];
    credits a pack by that tag and by nothing else, because a pack can cost the
    same as a weapon. Packs have no holiday tiers. */
 const HEAD_PACKS = {
-  /* The starter pack (backend/035): 40 heads for $1.99, once per account;
+  /* The starter pack (backend/035): 30 heads for $1.99, once per account;
      the numbers must match gc_head_packs and shop.ts. Its `link` stays empty
      until the Stripe Payment Link exists (metadata product=starter), and an
      empty link keeps the row off the website; in the Play app it shows once
      Play has the product 'starter'. */
-  starter:  {key:'starter',  heads:40,  bonus:0,  nuke:false, price:1.99, link:'', starter:true},
+  starter:  {key:'starter',  heads:30,  bonus:0,  nuke:false, price:1.99, link:'', starter:true},
   heads10:  {key:'heads10',  heads:10,  bonus:0,  nuke:false, price:5,   link:'https://buy.stripe.com/4gMbJ10pO3AvaGC6WG67S0e'},
   heads20:  {key:'heads20',  heads:20,  bonus:5,  nuke:false, price:10,  link:'https://buy.stripe.com/4gM00j1tS1sn9Cy80K67S0f'},
   heads40:  {key:'heads40',  heads:40,  bonus:10, nuke:false, price:20,  link:'https://buy.stripe.com/14A14n4G48UPeWS4Oy67S0g'},
@@ -5967,6 +5967,15 @@ function starterUntell(){
   ANNC.splice(i, 1);
   renderAnnc();
 }
+/* What the pack's heads buy, said only while it is true: the dearest finishing
+   move its heads alone pay for (MOVES holds the Trophy Hall's prices), and
+   the rate, rounded up to the next whole cent. */
+function starterBuys(){
+  const p = HEAD_PACKS.starter;
+  const m = Object.values(MOVES).filter(x => (x.price|0) > 0 && x.price <= p.heads).sort((a, b) => b.price - a.price)[0];
+  return m ? `Enough for the ${m.name} finishing move.` : 'Spend them in the Trophy Hall.';
+}
+function starterRate(){ const p = HEAD_PACKS.starter; return Math.floor(p.price * 100 / p.heads) + 1; }
 /* Told once, on the home page, to a player who has finished a few games and
    can actually buy it here. */
 function starterTell(){
@@ -5974,7 +5983,7 @@ function starterTell(){
   if(!packOnSale(p) || (P.games|0) < 3) return;
   const price = PLAY_PRICES[p.key] || '$' + p.price;
   anncPush({id:'starter-pack-1', icon:'👑',
-    html:`<b>STARTER PACK.</b> ${p.heads} King's Heads for ${esc(price)}, once per account. With your welcome heads that is a Mortar.`,
+    html:`<b>STARTER PACK.</b> ${p.heads} King's Heads for ${esc(price)}, once per account. ${starterBuys()}`,
     cta:'See it ›', go:()=>{ anncClose(); $('#btn-hall-heads').onclick(); }});
 }
 function refreshPacks(){
@@ -9017,7 +9026,7 @@ $('#store-packs').innerHTML = Object.values(HEAD_PACKS).map(p => `
     <div class="prod-ic">${KH}</div>
     <div class="prod-body">
       <div class="prod-nm">${p.starter ? 'Starter Pack: ' : ''}${p.heads} King's Heads <span class="prod-pr">$${p.price}</span></div>
-      <div class="prod-d">${p.starter ? '<b>Once per account.</b> A nickel a head instead of fifty cents. With your welcome heads, enough for a Mortar.'
+      <div class="prod-d">${p.starter ? `<b>Once per account.</b> Under ${starterRate()} cents a head instead of fifty. ${starterBuys()}`
                          : p.nuke ? '<b>+ a free Tactical Nuke.</b> Unlimited against bots, one charge against a real opponent.'
                          : p.bonus ? `<b>+ ${p.bonus} free.</b> ${p.total} heads in all.` : 'Fifty cents a head.'}</div>
     </div>
