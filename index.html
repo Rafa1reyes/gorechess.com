@@ -527,6 +527,11 @@
   .prod .prod-bonus{font-size:12px; color:#ffd76a; font-weight:bold; margin-top:4px;}
   .prod .prod-bonus:empty{display:none;}
   .prod .prod-bonus .kh, .prod .prod-ic .kh{vertical-align:-2px;}
+  .prod .prod-heads{display:block; margin-top:5px; padding:0; background:none; border:0; text-align:left; font-size:12.5px; color:#e6c98c;}
+  .prod .prod-heads b{color:var(--gold); font-size:13.5px;}
+  .prod .prod-heads:hover{text-decoration:underline;}
+  .prod .prod-heads[hidden]{display:none;}
+  .prod .prod-heads .kh{vertical-align:-2px;}
   .prod[hidden], #store-heads[hidden], .hall-buy[hidden]{display:none;}
   .store-h{margin:18px 0 2px; color:var(--gold); letter-spacing:3px; font-size:15px;}
   .hall-buy{text-align:center; margin:2px 0 8px;}
@@ -1155,6 +1160,7 @@
         <div class="prod-d">The enemy army is erased and the match ends in your favour. Instantly. Unlimited against bots, one charge against a real opponent.</div>
         <div class="prod-own" data-owned="nuke"></div>
         <div class="prod-bonus" data-bonus="nuke"></div>
+        <button class="prod-heads" data-heads="nuke" hidden></button>
       </div>
       <button class="go prod-buy" data-buy="nuke">PURCHASE — $100</button>
     </div>
@@ -1165,6 +1171,7 @@
         <div class="prod-d">Pick a quadrant of the board. Every enemy piece in it dies, queens included — but it cannot kill a king. The game goes on. Five bot uses and one live charge per purchase.</div>
         <div class="prod-own" data-owned="hellfire"></div>
         <div class="prod-bonus" data-bonus="hellfire"></div>
+        <button class="prod-heads" data-heads="hellfire" hidden></button>
       </div>
       <button class="go prod-buy" data-buy="hellfire">PURCHASE — $40</button>
     </div>
@@ -1175,6 +1182,7 @@
         <div class="prod-d">Pick a square. Three shells level the 3×3 around it. <b>Friendly fire is on</b>: your own pieces in the blast die too. It cannot kill kings or queens. Five bot uses and one live charge per purchase.</div>
         <div class="prod-own" data-owned="mortar"></div>
         <div class="prod-bonus" data-bonus="mortar"></div>
+        <button class="prod-heads" data-heads="mortar" hidden></button>
       </div>
       <button class="go prod-buy" data-buy="mortar">PURCHASE — $15</button>
     </div>
@@ -2277,7 +2285,10 @@ function makeSupabaseBackend(){
     async botFinish({game, score, kills, plies, moves, weapon}){
       const {data, error} = await sb.rpc('gc_bot_finish', {
         p_game: game, p_score: score, p_kills: kills|0, p_plies: plies|0,
-        p_moves: moves || null, p_weapon: !!weapon});
+        /* '' is the whole move list of a game with no moves in it: a nuke
+           fired before the first move. Sent as null it read as "no list",
+           and the referee threw the win out (backend/028 fixes that side). */
+        p_moves: moves == null ? null : String(moves), p_weapon: !!weapon});
       if(error) throw error;
       return data;
     },
@@ -5637,6 +5648,7 @@ function refreshStore(){
   banner.classList.toggle('on', saleOn);
   banner.innerHTML = saleOn ? `🎉 ${h.name}: ${h.pct}% off today<small>Today only — list prices are back tomorrow.</small>` : '';
   $('#store-owned').textContent = '';
+  refreshStoreHeads();
   refreshPacks();
 }
 /* King's Heads packs: a row shows only when this build can sell that pack. */
@@ -5819,6 +5831,25 @@ function priceTag(k){
   const list = PLAY_PRICES[k] || '$' + PRODUCTS[k].price;
   return {list, now: offer.pct ? (PLAY_PRICES[offer.sku] || fmtUsd(offer.price)) : list,
           pct: offer.pct|0, holiday: offer.holiday};
+}
+/* Under each weapon in the Black Market: what the Trophy Hall trades it for
+   in King's Heads (the owner's choice, 2026-12-21, when the tiles that showed
+   it came off the home page). A tap goes to that shelf. Nothing is shown
+   where the server has no King's Heads for this account or does not trade
+   that weapon. */
+function refreshStoreHeads(){
+  for(const k of ['nuke', ...WEAPONS]){
+    const el = $(`[data-heads="${k}"]`);
+    if(!el) continue;
+    const n = HALL_ON && !IOS_APP && onSale(k) ? priceOf(k)|0 : 0;
+    el.hidden = !(n > 0);
+    el.innerHTML = n > 0 ? `${KH} or <b>${n.toLocaleString('en-US')}</b> King's Heads in the Trophy Hall ›` : '';
+  }
+}
+/* The Trophy Hall, at the shelf where weapons are traded for heads. */
+function openHallWeapons(){
+  sfx.ui(); openHall();
+  setTimeout(()=>{ const w = $('#hall-wpn-wrap'); if(w && $('#scr-hall').classList.contains('on')) w.scrollIntoView({block:'start'}); }, 80);
 }
 const WPN_PITCH = {nuke:'Ends the match. You win.', hellfire:'Wipes out a quadrant.', mortar:'Levels a 3×3 blast.'};
 /* Three tiles on the home page. Each shows what the weapon costs in King's
@@ -6008,6 +6039,7 @@ function renderHeads(){
   $('#btn-hall').hidden = !HALL_ON;
   hh.hidden = !HALL_ON;
   refreshPacks();
+  refreshStoreHeads();                     // the Black Market's rows name the price in heads once the shop has answered
   renderWeaponPromo();                     // its tiles show the price in heads once the shop has answered
   if(!HALL_ON) return;
   const n = P.heads|0;
@@ -7526,12 +7558,10 @@ $('#war-card').onclick = ()=>{ sfx.ui(); openWarBoard(); };
 $('#wpn-row').onclick = e=>{
   const t = e.target.closest('.wpn-tile');
   if(!t) return;
-  if(t.dataset.go === 'hall' && HALL_ON){            // priced in King's Heads: to the shelf where they are traded
-    sfx.ui(); openHall();
-    setTimeout(()=>{ const w = $('#hall-wpn-wrap'); if(w && $('#scr-hall').classList.contains('on')) w.scrollIntoView({block:'start'}); }, 80);
-  }
+  if(t.dataset.go === 'hall' && HALL_ON) openHallWeapons();   // priced in King's Heads: to the shelf where they are traded
   else $('#btn-store').click();
 };
+$$('#ov-store .prod-heads').forEach(b => b.onclick = ()=>{ closeOv('#ov-store'); openHallWeapons(); });
 $('#annc-x').onclick = ()=>{ sfx.ui(); anncClose(); };
 $('#annc-go').onclick = ()=>{ sfx.ui(); const a = ANNC[0]; if(a && a.go) a.go(); };
 $('#btn-friends').onclick = ()=>{
