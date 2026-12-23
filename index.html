@@ -1989,18 +1989,20 @@ function nthWeekday(y, month, weekday, n){
   const last = new Date(y, month + 1, 0);
   return last.getDate() - (last.getDay() - weekday + 7) % 7;
 }
-/* The sale calendar as Rafael set it on 2026-10-27. Nothing else is on it:
-   Juneteenth, Hanukkah and Kwanzaa were left out on purpose. */
+/* The sale calendar as Rafael set it on 2026-10-27; Christmas (was 50) and
+   Easter (was 25) went to 75 on 2026-12-23, his choice. Nothing else is on
+   it: Juneteenth, Hanukkah and Kwanzaa were left out on purpose. Keep the
+   bigger discounts first: on a shared date the first match is charged. */
 const HOLIDAYS = [
   ['Veterans Day',       75, y => [10, 11]],
   ['Memorial Day',       75, y => [4, nthWeekday(y, 4, 1, -1)]],     // last Monday of May
-  ['Christmas',          50, y => [11, 25]],
+  ['Christmas',          75, y => [11, 25]],
+  ['Easter',             75, easterSunday],
   ['Thanksgiving',       50, y => [10, nthWeekday(y, 10, 4, 4)]],    // 4th Thursday of November
   ['Independence Day',   50, y => [6, 4]],
   ["New Year's Day",     25, y => [0, 1]],
   ["Valentine's Day",    25, y => [1, 14]],
   ["St. Patrick's Day",  25, y => [2, 17]],
-  ['Easter',             25, easterSunday],
   ["Mother's Day",       25, y => [4, nthWeekday(y, 4, 0, 2)]],      // 2nd Sunday of May
   ["Father's Day",       25, y => [5, nthWeekday(y, 5, 0, 3)]],      // 3rd Sunday of June
   ['Labor Day',          25, y => [8, nthWeekday(y, 8, 1, 1)]],      // 1st Monday of September
