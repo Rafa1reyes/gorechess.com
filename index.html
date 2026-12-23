@@ -388,6 +388,7 @@
   .hcard .hc-pv .pv + .pv{background:var(--sq-l);}
   .hcard .hc-nm{font-weight:bold; color:var(--bone); font-size:15px; line-height:1.2;}
   .hcard .hc-pr{color:var(--gold); font-weight:900; font-size:13px; white-space:nowrap;}
+  .hcard .hc-pr s{color:var(--dim); font-weight:normal;}
   .hcard .hc-d{font-size:12.5px; color:var(--dim); line-height:1.4; flex:1;}
   .hcard .hc-btns{display:flex; gap:6px;}
   .hbtn{flex:1; font:inherit; font-weight:bold; font-size:13px; padding:9px 8px; border-radius:8px; cursor:pointer; border:1px solid #8a5a12; background:linear-gradient(180deg,#6b430a,#31200a); color:#ffe9b0;}
@@ -1046,6 +1047,7 @@
     <div class="hall-bal"><span id="hall-kh"></span><span class="n" id="hall-heads">0</span>
       <span class="t"><b>KING'S HEADS</b>One for every rated win: you keep the head of the king you beat.<span id="hall-live-note"></span> A nuked king leaves nothing to keep.</span></div>
     <div class="hall-buy" id="hall-buy" hidden><button class="hbtn" id="btn-hall-heads">GET MORE KING'S HEADS</button></div>
+    <div class="store-sale" id="hall-sale"></div>
     <div class="lb-note" id="hall-note"></div>
     <div id="hall-body">
       <h3 class="hall-h">— ARMY SKINS —</h3>
@@ -1059,7 +1061,7 @@
       <div id="hall-load"></div>
       <div id="hall-wpn-wrap">
         <h3 class="hall-h">— WEAPONS FOR HEADS —</h3>
-        <p class="hall-sub">The Black Market's weapons, paid for in kings: ten heads for every dollar. Same weapon either way. Weapon games count for half points.</p>
+        <p class="hall-sub">The Black Market's weapons, paid for in kings. Same weapon either way. Weapon games count for half points.</p>
         <div class="hall-grid" id="hall-weapons"></div>
       </div>
     </div>
@@ -1992,7 +1994,9 @@ function nthWeekday(y, month, weekday, n){
 /* The sale calendar as Rafael set it on 2026-10-27; Christmas (was 50) and
    Easter (was 25) went to 75 on 2026-12-23, his choice. Nothing else is on
    it: Juneteenth, Hanukkah and Kwanzaa were left out on purpose. Keep the
-   bigger discounts first: on a shared date the first match is charged. */
+   bigger discounts first: on a shared date the first match is charged.
+   THE SERVER HAS THE SAME CALENDAR (gc_sale_pct, backend/037): it charges the
+   King's Heads prices by it. Change one, change the other. */
 const HOLIDAYS = [
   ['Veterans Day',       75, y => [10, 11]],
   ['Memorial Day',       75, y => [4, nthWeekday(y, 4, 1, -1)]],     // last Monday of May
@@ -2019,6 +2023,13 @@ function holidayDiscount(date){
   }
   return null;
 }
+/* This device's offset from UTC in minutes, east positive (California in
+   winter is -480): how the server works out which day it is here (backend/037). */
+const tzNow = () => -new Date().getTimezoneOffset();
+/* A King's Heads price on a day with `pct` off: halves round up, never under
+   1. The same sum as gc_sale_price (backend/037), which is the one that
+   charges; this copy only words the example in the home page's sale card. */
+const headSale = (price, pct) => pct > 0 ? Math.max(1, Math.floor((price * (100 - Math.min(pct, 90)) + 50) / 100)) : price;
 /* What the store charges for `product` today and through which link or SKU:
    the holiday tier when one is on and this build can sell it (its Play
    product is listed / its Payment Link exists), else list price. */
@@ -2498,10 +2509,23 @@ function makeSupabaseBackend(){
       if(error) throw error;
       return data || null;
     },
+    /* gc_shop_buy_sale (backend/037) charges the holiday price when today is
+       a sale day where this device is; a server without it sells at list
+       price. Either way `price` is what the player was shown, and a
+       different price on the server refuses the purchase. */
     async shopBuy(item, price){
-      const {data, error} = await sb.rpc('gc_shop_buy', {p_item: item, p_price: price|0});
+      let r = await sb.rpc('gc_shop_buy_sale', {p_item: item, p_price: price|0, p_tz: tzNow()});
+      if(noSuchRpc(r.error)) r = await sb.rpc('gc_shop_buy', {p_item: item, p_price: price|0});
+      if(r.error) throw r.error;
+      return r.data;
+    },
+    /* Today's discount on King's Heads prices and the sale price of every
+       item: {pct, day, shop:[{id, price}]}. null = a server without 037. */
+    async shopSale(){
+      const {data, error} = await sb.rpc('gc_shop_sale', {p_tz: tzNow()});
+      if(noSuchRpc(error)) return null;
       if(error) throw error;
-      return data;
+      return data || null;
     },
     async setLoadout(l){
       const {data, error} = await sb.rpc('gc_set_loadout', {p_loadout: l});
@@ -6269,9 +6293,9 @@ function refreshStoreHeads(){
   for(const k of ['nuke', ...WEAPONS]){
     const el = $(`[data-heads="${k}"]`);
     if(!el) continue;
-    const n = HALL_ON && !IOS_APP && onSale(k) ? priceOf(k)|0 : 0;
+    const n = HALL_ON && !IOS_APP && onSale(k) ? priceOf(k)|0 : 0, was = listOf(k)|0;
     el.hidden = !(n > 0);
-    el.innerHTML = n > 0 ? `${KH} or <b>${n.toLocaleString('en-US')}</b> King's Heads in the Trophy Hall ›` : '';
+    el.innerHTML = n > 0 ? `${KH} or ${n < was ? `<s style="color:var(--dim)">${was.toLocaleString('en-US')}</s> ` : ''}<b>${n.toLocaleString('en-US')}</b> King's Heads in the Trophy Hall ›` : '';
   }
 }
 /* The Trophy Hall, at the shelf where weapons are traded for heads. */
@@ -6341,10 +6365,13 @@ function renderSales(at){
   const now = days[0].today ? days[0] : null, next = days.find(d => !d.today);
   const pcts = [...new Set(days.map(d => d.pct))].sort((a, b) => b - a), top = pcts[0];
   const range = pcts.length > 1 ? `${pcts[pcts.length - 1]}% to ${top}%` : `${top}%`;
+  const heads = HALL_ON && HSALE_SRV;      // this server also puts every King's Heads price on sale (037)
   $('#sale-title').textContent = now ? `${now.name.toUpperCase()} SALE: ${now.pct}% OFF TODAY` : 'HOLIDAY SALES';
   $('#sale-line').innerHTML = now
-    ? `Weapons are <b>${now.pct}% off</b> in the Black Market until midnight.` + (next ? ` After that: ${esc(next.name)}, ${day(next.date)}, ${next.pct}% off.` : '')
-    : `Weapons cost ${range} less on ${days.length} holidays a year. Next: <b>${esc(next.name)}, ${day(next.date)}: ${next.pct}% off.</b>`;
+    ? (heads ? `Weapons in the Black Market and every King's Heads price in the Trophy Hall are <b>${now.pct}% off</b> until midnight.`
+             : `Weapons are <b>${now.pct}% off</b> in the Black Market until midnight.`)
+      + (next ? ` After that: ${esc(next.name)}, ${day(next.date)}, ${next.pct}% off.` : '')
+    : `${heads ? 'Weapons, army skins and finishing moves' : 'Weapons'} cost ${range} less on ${days.length} holidays a year. Next: <b>${esc(next.name)}, ${day(next.date)}: ${next.pct}% off.</b>`;
   const more = $('#sale-more'), list = $('#sale-list');
   more.textContent = SALES_OPEN ? 'Hide the sale days ▴' : 'See every sale day and price ▾';
   more.setAttribute('aria-expanded', SALES_OPEN ? 'true' : 'false');
@@ -6360,10 +6387,15 @@ function renderSales(at){
           + `<td class="sn">${esc(d.name)}</td><td class="sp">${d.pct}% off</td></tr>`).join('') + '</table>'
       + '<div class="sc-key">' + pcts.map(p => `<b>${p}% off:</b> ${saleWeapons(p).map(k => tag(k, p)).join(' · ')}`).join('<br>')
       + `<br><span class="sk-list">Any other day: ${sold.map(k => tag(k, 0)).join(' · ')}</span></div>`
-      + '<div class="sc-fine">A sale runs all day on the holiday, by the date on your device. It covers the dollar prices of the weapons in the Black Market.'
-      + (HALL_ON ? " King's Heads prices and head packs do not change, and the free King's Heads that come with a weapon follow the price paid." : '') + '</div>'
-      + '<button class="sc-shop" id="sale-shop">Open the Black Market ›</button>';
+      + (heads ? `<div class="sc-key"><b>King's Heads prices</b> in the Trophy Hall drop the same way, on skins, finishing moves and weapons: something that costs 100 King's Heads costs ${names(pcts.map(p => `<span class="sk">${headSale(100, p)} at ${p}% off</span>`))}.</div>` : '')
+      + '<div class="sc-fine">A sale runs all day on the holiday, by the date where you are. '
+      + (heads ? "It covers the dollar prices of the weapons in the Black Market and every King's Heads price in the Trophy Hall. Packs of King's Heads keep their usual price, and the free King's Heads that come with a weapon follow the price paid."
+        : 'It covers the dollar prices of the weapons in the Black Market.'
+          + (HALL_ON ? " King's Heads prices and head packs do not change, and the free King's Heads that come with a weapon follow the price paid." : '')) + '</div>'
+      + '<button class="sc-shop" id="sale-shop">Open the Black Market ›</button>'
+      + (heads ? '<button class="sc-shop" id="sale-hall" style="margin-left:16px">Open the Trophy Hall ›</button>' : '');
     $('#sale-shop').onclick = ()=> $('#btn-store').click();
+    if(heads) $('#sale-hall').onclick = ()=> $('#btn-hall').click();
   } else list.innerHTML = '';
   card.hidden = false;
 }
@@ -6387,8 +6419,31 @@ function weaponPitch(lost){
    every change of loadout goes through an RPC and is re-read after. */
 let HALL_ON = false;      // the server runs King's Heads and has answered for this account
 let SHOP = null;          // its price list: id -> heads (null until it answers)
-const priceOf = id => (SHOP && SHOP[id] != null) ? SHOP[id]
+/* The holiday sale on King's Heads prices (backend/037, the owner's choice
+   2026-12-23): on a sale day every price in the Trophy Hall drops by the
+   day's discount. The server decides the day and the prices; HSALE is its
+   answer: {pct, name, shop:{id: heads}} while a sale is on here, else null.
+   It is asked with every re-read of the locker, so a wrong date on the device
+   changes nothing; a server without 037 is asked once (HSALE_SRV stays
+   false). This device's calendar only supplies the holiday's name. */
+let HSALE = null, HSALE_SRV = false, HSALE_ASKED = false;
+const listOf  = id => (SHOP && SHOP[id] != null) ? SHOP[id]
   : SKINS[id] ? SKINS[id].price : MOVES[id] ? MOVES[id].price : HEAD_PRICE[id];
+const priceOf = id => (HSALE && HSALE.shop[id] != null) ? HSALE.shop[id] : listOf(id);
+/* A price in heads as it is shown: the list price struck through beside the sale price. */
+const headTag = id => { const now = priceOf(id)|0, was = listOf(id)|0; return now < was ? `<s>${was.toLocaleString('en-US')}</s> ${now.toLocaleString('en-US')}` : now.toLocaleString('en-US'); };
+async function refreshHeadSale(){
+  if(typeof Backend.shopSale !== 'function' || (HSALE_ASKED && !HSALE_SRV)) return;
+  try{
+    const r = await Backend.shopSale();
+    HSALE_ASKED = true;
+    HSALE_SRV = !!r;
+    const h = holidayDiscount();
+    HSALE = r && (r.pct|0) > 0
+      ? {pct: r.pct|0, name: h ? h.name : 'Holiday sale', shop: Object.fromEntries((Array.isArray(r.shop) ? r.shop : []).map(i => [i.id, i.price|0]))}
+      : null;
+  }catch(e){ console.warn('sale prices unavailable', e); }   // keep what we had: a stale price is refused by the server, never charged
+}
 const onSale  = id => !SHOP || SHOP[id] != null;
 
 /* What this player has equipped and actually owns. */
@@ -6521,6 +6576,7 @@ async function showHeadResult(res, won, nuked, before){
 async function refreshLocker(){
   if(!ONLINE || typeof Backend.locker !== 'function') return false;
   let l = null;
+  const sale = refreshHeadSale();      // alongside: the holiday's King's Heads prices, if today is one (037)
   try{ l = await Backend.locker(); }
   catch(e){ console.warn('locker unavailable', e); return HALL_ON; }   // keep what we had
   if(!l){ HALL_ON = false; renderHeads(); return false; }             // a server without 010
@@ -6533,7 +6589,9 @@ async function refreshLocker(){
   P.loadout = cleanLoad(l.loadout);
   SHOP = {};
   (Array.isArray(l.shop) ? l.shop : []).forEach(i => { SHOP[i.id] = i.price|0; });
+  await sale;
   renderHeads();
+  renderSales();                       // the sale card says what this server puts on sale
   return true;
 }
 function renderHeads(){
@@ -6557,9 +6615,10 @@ function renderHeads(){
     + (lw > 1 ? `, ${lw} for a live win over a real player` : '')
     + ((P.bonus|0) > 0 ? `, and ${P.bonus|0} more for your first win each day` : '')
     + '. Tap to spend them.';
-  $('#hall-teaser').textContent = n > 0
+  $('#hall-teaser').textContent = (n > 0
     ? `You hold ${n} King's Head${n === 1 ? '' : 's'}. Spend them on army skins, finishing moves and weapons.`
-    : "Win a rated game and keep the king's head. Spend heads on army skins, finishing moves and weapons.";
+    : "Win a rated game and keep the king's head. Spend heads on army skins, finishing moves and weapons.")
+    + (HSALE ? ` ${HSALE.name}: every price is ${HSALE.pct}% off today.` : '');
   if($('#scr-hall').classList.contains('on')) renderHall();
 }
 function openHall(){
@@ -6575,6 +6634,9 @@ const WPN_BLURB = {
 function renderHall(){
   $('#hall-kh').innerHTML = KH;
   $('#hall-heads').textContent = P.heads|0;
+  const hs = $('#hall-sale');
+  hs.classList.toggle('on', !!HSALE);
+  hs.innerHTML = HSALE ? `🎉 ${esc(HSALE.name)}: every King's Heads price is ${HSALE.pct}% off today<small>Today only. The usual prices are back tomorrow.</small>` : '';
   const note = $('#hall-note'), body = $('#hall-body');
   body.hidden = !HALL_ON;
   note.textContent = HALL_ON ? ''
@@ -6591,7 +6653,7 @@ function renderHall(){
     const owned = !id || own.has(id), on = (load.skin || '') === id, price = id ? priceOf(id) : 0;
     return `<div class="hcard${owned ? ' own' : ''}${on ? ' on' : ''}">
       <div class="hc-top"><span class="hc-pv">${piecePreview('n','w',id)}${piecePreview('q','b',id)}</span>
-        <span><div class="hc-nm">${sk.name}</div><div class="hc-pr">${!id ? 'STANDARD ISSUE' : owned ? 'OWNED' : KH + ' ' + price}</div></span></div>
+        <span><div class="hc-nm">${sk.name}</div><div class="hc-pr">${!id ? 'STANDARD ISSUE' : owned ? 'OWNED' : KH + ' ' + headTag(id)}</div></span></div>
       <div class="hc-d">${sk.d}</div>
       <div class="hc-btns">${on ? '<button class="hbtn eq" disabled>✔ EQUIPPED</button>'
         : owned ? `<button class="hbtn" data-hskin="${id}">EQUIP</button>` : buyBtn(id, price)}</div></div>`;
@@ -6605,7 +6667,7 @@ function renderHall(){
     const users = PIECE_KEYS.filter(k => load.kills[k] === id).map(k => NAME[k].toUpperCase());
     return `<div class="hcard${owned ? ' own' : ''}">
       <div class="hc-top"><span class="hc-ic">${m.icon}</span><span><div class="hc-nm">${m.name}</div>
-        <div class="hc-pr">${!owned ? KH + ' ' + price : users.length ? 'ON: ' + users.join(', ') : 'OWNED · NOT ASSIGNED'}</div></span></div>
+        <div class="hc-pr">${!owned ? KH + ' ' + headTag(id) : users.length ? 'ON: ' + users.join(', ') : 'OWNED · NOT ASSIGNED'}</div></span></div>
       <div class="hc-d">${m.d}</div>
       <div class="hc-btns">${owned ? '' : buyBtn(id, price)}<button class="hbtn alt" data-htry="${id}">▶ TRY IT</button></div></div>`;
   }).join('');
@@ -6630,7 +6692,7 @@ function renderHall(){
       : ` <b>You hold ${a.botUses} bot use${a.botUses === 1 ? '' : 's'} and ${a.charges} live charge${a.charges === 1 ? '' : 's'}.</b>`;
     return `<div class="hcard">
       <div class="hc-top"><span class="hc-ic">${pr.icon}</span><span><div class="hc-nm">${pr.name}</div>
-        <div class="hc-pr">${KH} ${price} <span style="color:var(--dim);font-weight:normal">· or $${pr.price}</span></div></span></div>
+        <div class="hc-pr">${KH} ${headTag(k)} <span style="color:var(--dim);font-weight:normal">· or ${esc(priceTag(k).now)}</span></div></span></div>
       <div class="hc-d">${WPN_BLURB[k]}${have}</div>
       <div class="hc-btns">${buyBtn(k, price)}</div></div>`;
   }).join('');
@@ -6645,8 +6707,9 @@ async function hallBuy(id, btn){
   const it = SKINS[id] || MOVES[id] || PRODUCTS[id], price = priceOf(id), weapon = !!PRODUCTS[id];
   if(!it || typeof Backend.shopBuy !== 'function') return;
   sfx.ui();
+  const was = listOf(id)|0;
   if(!await confirmDialog(`Buy ${it.name}?`,
-       `It costs ${price} King's Heads. You hold ${P.heads|0}.`
+       `It costs ${price} King's Heads${price < was ? ` today instead of ${was}` : ''}. You hold ${P.heads|0}.`
        + (weapon ? ' Same weapon the Black Market sells.' : ' It is yours for good.'), `PAY ${price}`)) return;
   btn.disabled = true;
   let done = false;
