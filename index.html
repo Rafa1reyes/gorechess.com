@@ -389,6 +389,7 @@
   .hcard .hc-nm{font-weight:bold; color:var(--bone); font-size:15px; line-height:1.2;}
   .hcard .hc-pr{color:var(--gold); font-weight:900; font-size:13px; white-space:nowrap;}
   .hcard .hc-pr s{color:var(--dim); font-weight:normal;}
+  .prod .pk-nm s{color:var(--dim); font-weight:normal; margin-right:3px;}
   .hcard .hc-d{font-size:12.5px; color:var(--dim); line-height:1.4; flex:1;}
   .hcard .hc-btns{display:flex; gap:6px;}
   .hbtn{flex:1; font:inherit; font-weight:bold; font-size:13px; padding:9px 8px; border-radius:8px; cursor:pointer; border:1px solid #8a5a12; background:linear-gradient(180deg,#6b430a,#31200a); color:#ffe9b0;}
@@ -1277,6 +1278,7 @@
     <div id="store-heads" hidden>
       <h3 class="store-h">👑 KING'S HEADS</h3>
       <p class="sub">Fifty cents a head. Spend them in the Trophy Hall on army skins, finishing moves and weapons. The bigger packs come with free heads.</p>
+      <div class="store-sale" id="packs-sale"></div>
       <div id="store-packs"></div>
     </div>
     <div class="nuke-demo" id="store-fine">Secure checkout by <b>Stripe</b> — we never see your card details. Your purchase is credited to your account once payment clears, usually within a minute. Questions or trouble: <b>spindola.software@gmail.com</b></div>
@@ -1857,7 +1859,8 @@ const WEAPONS = ['hellfire', 'mortar'];
    on sale once Play Console lists a product with the same id. Each pack's
    Payment Link MUST carry the metadata product=<id> (heads20 ...): the webhook
    credits a pack by that tag and by nothing else, because a pack can cost the
-   same as a weapon. Packs have no holiday tiers. */
+   same as a weapon. Packs have no holiday tiers: on a sale day the same link
+   or product is paid and the server credits more heads (backend/038). */
 const HEAD_PACKS = {
   /* The starter pack (backend/035): 30 heads for $1.99, once per account;
      the numbers must match gc_head_packs and shop.ts. Its `link` stays empty
@@ -2030,6 +2033,13 @@ const tzNow = () => -new Date().getTimezoneOffset();
    1. The same sum as gc_sale_price (backend/037), which is the one that
    charges; this copy only words the example in the home page's sale card. */
 const headSale = (price, pct) => pct > 0 ? Math.max(1, Math.floor((price * (100 - Math.min(pct, 90)) + 50) / 100)) : price;
+/* What a pack of King's Heads holds on a day with `pct` off: the same money
+   buys 100/(100-pct) times as many, to the nearest whole head. The same sum
+   as gc_sale_heads (backend/038), which is the one that credits; this copy
+   only words the example in the home page's sale card. */
+const packSale = (heads, pct) => { const p = Math.min(pct, 90); return pct > 0 ? Math.floor((heads * 100 + Math.floor((100 - p) / 2)) / (100 - p)) : heads; };
+const packWord = pct => ({75:'4 times the heads', 50:'twice the heads', 25:'a third more heads'})[pct]
+  || `${Math.round(1000 / (100 - Math.min(pct, 90))) / 10} times the heads`;
 /* What the store charges for `product` today and through which link or SKU:
    the holiday tier when one is on and this build can sell it (its Play
    product is listed / its Payment Link exists), else list price. */
@@ -2262,7 +2272,8 @@ function makeSupabaseBackend(){
         let b;
         try{ b = await bal(); }
         catch(e){ continue; }        // a dropped request is not a failed payment: keep watching
-        if(b.charges > before) return {ok:true, product, charges:b.charges, unlocked:b.unlocked, heads:b.heads};
+        if(b.charges > before) return {ok:true, product, charges:b.charges, unlocked:b.unlocked, heads:b.heads,
+          headsAdded: pack ? b.charges - before : undefined};   // a pack: what the balance grew by (more on a holiday, backend/038)
       }
       return {ok:false, product, charges:before, reason:'timeout'};
     },
@@ -2520,7 +2531,10 @@ function makeSupabaseBackend(){
       return r.data;
     },
     /* Today's discount on King's Heads prices and the sale price of every
-       item: {pct, day, shop:[{id, price}]}. null = a server without 037. */
+       item: {pct, day, shop:[{id, price}]}. null = a server without 037.
+       A server with 038 adds packs:[{id, heads}], what each pack of King's
+       Heads holds today, and remembers this device's time zone for the
+       moment a payment arrives. */
     async shopSale(){
       const {data, error} = await sb.rpc('gc_shop_sale', {p_tz: tzNow()});
       if(noSuchRpc(error)) return null;
@@ -6079,8 +6093,21 @@ function starterTell(){
     html:`<b>STARTER PACK.</b> ${p.heads} King's Heads for ${esc(price)}, once per account. ${starterBuys()}`,
     cta:'See it ›', go:()=>{ anncClose(); $('#btn-hall-heads').onclick(); }});
 }
+/* A pack row's name and note: the pack's own on an ordinary day, the day's
+   bigger pack on a holiday (backend/038). `n` is what it holds today. */
+function packText(p, n){
+  if(n > p.total) return {
+    nm: `<span class="pk-nm"><s>${p.total}</s> ${n} King's Heads</span>`,
+    d: `<b>${esc(HSALE.name)}: ${packWord(HSALE.pct)}, same price.</b>${p.nuke ? ' Plus the free Tactical Nuke.' : ''}`};
+  return {
+    nm: `${p.starter ? 'Starter Pack: ' : ''}${p.heads} King's Heads`,
+    d: p.starter ? `<b>Once per account.</b> Under ${starterRate()} cents a head instead of fifty. ${starterBuys()}`
+                   + (HSALE && HSALE_PACKS ? ' Not part of the holiday sale.' : '')
+     : p.nuke ? '<b>+ a free Tactical Nuke.</b> Unlimited against bots, one charge against a real opponent.'
+     : p.bonus ? `<b>+ ${p.bonus} free.</b> ${p.total} heads in all.` : 'Fifty cents a head.'};
+}
 function refreshPacks(){
-  let any = false;
+  let any = false, big = false;
   for(const p of Object.values(HEAD_PACKS)){
     const row = $(`.prod[data-product="${p.key}"]`);
     if(!row) continue;
@@ -6088,10 +6115,17 @@ function refreshPacks(){
     row.hidden = !on;
     if(on) any = true;
     const label = PLAY_PRICES[p.key] || '$' + p.price;
-    row.querySelector('.prod-pr').textContent = label;
+    const n = packHeads(p), t = packText(p, n);
+    if(on && n > p.total) big = true;
+    row.querySelector('.prod-nm').innerHTML = `${t.nm} <span class="prod-pr">${esc(label)}</span>`;
+    row.querySelector('.prod-d').innerHTML = t.d;
     const b = row.querySelector('.prod-buy');
     if(!b.dataset.busy){ b.disabled = !on; b.textContent = `BUY — ${label}`; }
   }
+  const ps = $('#packs-sale');
+  ps.classList.toggle('on', big);
+  ps.innerHTML = big ? `🎉 ${esc(HSALE.name)}: every pack holds ${packWord(HSALE.pct)} today<small>Same price. `
+    + `${STORE_PLAY ? 'Google Play shows' : 'The checkout page shows'} the pack's usual size; the extra King's Heads are added when the payment arrives.</small>` : '';
   $('#store-heads').hidden = !any;
   $('#hall-buy').hidden = !any;
   starterTell();
@@ -6366,12 +6400,14 @@ function renderSales(at){
   const pcts = [...new Set(days.map(d => d.pct))].sort((a, b) => b - a), top = pcts[0];
   const range = pcts.length > 1 ? `${pcts[pcts.length - 1]}% to ${top}%` : `${top}%`;
   const heads = HALL_ON && HSALE_SRV;      // this server also puts every King's Heads price on sale (037)
+  const packs = heads && HSALE_PACKS && packsSell();   // and sells bigger packs of King's Heads on those days (038)
   $('#sale-title').textContent = now ? `${now.name.toUpperCase()} SALE: ${now.pct}% OFF TODAY` : 'HOLIDAY SALES';
   $('#sale-line').innerHTML = now
     ? (heads ? `Weapons in the Black Market and every King's Heads price in the Trophy Hall are <b>${now.pct}% off</b> until midnight.`
              : `Weapons are <b>${now.pct}% off</b> in the Black Market until midnight.`)
+      + (packs ? ` Packs of King's Heads hold <b>${packWord(now.pct)}</b> for the same price.` : '')
       + (next ? ` After that: ${esc(next.name)}, ${day(next.date)}, ${next.pct}% off.` : '')
-    : `${heads ? 'Weapons, army skins and finishing moves' : 'Weapons'} cost ${range} less on ${days.length} holidays a year. Next: <b>${esc(next.name)}, ${day(next.date)}: ${next.pct}% off.</b>`;
+    : `${heads ? 'Weapons, army skins and finishing moves' : 'Weapons'} cost ${range} less on ${days.length} holidays a year${packs ? ", and packs of King's Heads hold more" : ''}. Next: <b>${esc(next.name)}, ${day(next.date)}: ${next.pct}% off.</b>`;
   const more = $('#sale-more'), list = $('#sale-list');
   more.textContent = SALES_OPEN ? 'Hide the sale days ▴' : 'See every sale day and price ▾';
   more.setAttribute('aria-expanded', SALES_OPEN ? 'true' : 'false');
@@ -6388,8 +6424,13 @@ function renderSales(at){
       + '<div class="sc-key">' + pcts.map(p => `<b>${p}% off:</b> ${saleWeapons(p).map(k => tag(k, p)).join(' · ')}`).join('<br>')
       + `<br><span class="sk-list">Any other day: ${sold.map(k => tag(k, 0)).join(' · ')}</span></div>`
       + (heads ? `<div class="sc-key"><b>King's Heads prices</b> in the Trophy Hall drop the same way, on skins, finishing moves and weapons: something that costs 100 King's Heads costs ${names(pcts.map(p => `<span class="sk">${headSale(100, p)} at ${p}% off</span>`))}.</div>` : '')
+      + (packs ? (() => { const ex = Object.values(HEAD_PACKS).filter(p => !p.starter && packOnSale(p)).sort((a, b) => a.price - b.price)[0];
+          return `<div class="sc-key"><b>Packs of King's Heads</b> keep their price and hold more: ${names(pcts.map(p => `<span class="sk">${packWord(p)} at ${p}% off</span>`))}. `
+            + `The ${esc(PLAY_PRICES[ex.key] || '$' + ex.price)} pack holds ${names(pcts.map(p => `<span class="sk">${packSale(ex.total, p)} at ${p}% off</span>`))}, instead of ${ex.total}.</div>`; })() : '')
       + '<div class="sc-fine">A sale runs all day on the holiday, by the date where you are. '
-      + (heads ? "It covers the dollar prices of the weapons in the Black Market and every King's Heads price in the Trophy Hall. Packs of King's Heads keep their usual price, and the free King's Heads that come with a weapon follow the price paid."
+      + (packs ? "It covers the dollar prices of the weapons in the Black Market, every King's Heads price in the Trophy Hall and the packs of King's Heads, which keep their price and hold more. The free King's Heads that come with a weapon follow the price paid."
+                 + (packOnSale(HEAD_PACKS.starter) ? ' The starter pack is not part of the sale.' : '')
+        : heads ? "It covers the dollar prices of the weapons in the Black Market and every King's Heads price in the Trophy Hall. Packs of King's Heads keep their usual price, and the free King's Heads that come with a weapon follow the price paid."
         : 'It covers the dollar prices of the weapons in the Black Market.'
           + (HALL_ON ? " King's Heads prices and head packs do not change, and the free King's Heads that come with a weapon follow the price paid." : '')) + '</div>'
       + '<button class="sc-shop" id="sale-shop">Open the Black Market ›</button>'
@@ -6425,24 +6466,35 @@ let SHOP = null;          // its price list: id -> heads (null until it answers)
    answer: {pct, name, shop:{id: heads}} while a sale is on here, else null.
    It is asked with every re-read of the locker, so a wrong date on the device
    changes nothing; a server without 037 is asked once (HSALE_SRV stays
-   false). This device's calendar only supplies the holiday's name. */
-let HSALE = null, HSALE_SRV = false, HSALE_ASKED = false;
+   false). This device's calendar only supplies the holiday's name.
+   Packs of King's Heads (backend/038, "more heads, same price"): on a sale
+   day the server also says what each pack holds, HSALE.packs {id: heads};
+   HSALE_PACKS = this server does that. The starter pack is not part of it. */
+let HSALE = null, HSALE_SRV = false, HSALE_ASKED = false, HSALE_PACKS = false;
+/* What a pack holds today, and whether a pack this build sells is bigger today. */
+const packHeads = p => (HSALE && HSALE.packs && HSALE.packs[p.key] > p.total) ? HSALE.packs[p.key] : p.total;
+const packsSell = () => Object.values(HEAD_PACKS).some(p => !p.starter && packOnSale(p));
+const packsBig  = () => Object.values(HEAD_PACKS).some(p => packOnSale(p) && packHeads(p) > p.total);
 const listOf  = id => (SHOP && SHOP[id] != null) ? SHOP[id]
   : SKINS[id] ? SKINS[id].price : MOVES[id] ? MOVES[id].price : HEAD_PRICE[id];
 const priceOf = id => (HSALE && HSALE.shop[id] != null) ? HSALE.shop[id] : listOf(id);
 /* A price in heads as it is shown: the list price struck through beside the sale price. */
 const headTag = id => { const now = priceOf(id)|0, was = listOf(id)|0; return now < was ? `<s>${was.toLocaleString('en-US')}</s> ${now.toLocaleString('en-US')}` : now.toLocaleString('en-US'); };
+/* true = the server answered just now. */
 async function refreshHeadSale(){
-  if(typeof Backend.shopSale !== 'function' || (HSALE_ASKED && !HSALE_SRV)) return;
+  if(typeof Backend.shopSale !== 'function' || (HSALE_ASKED && !HSALE_SRV)) return false;
   try{
     const r = await Backend.shopSale();
     HSALE_ASKED = true;
     HSALE_SRV = !!r;
+    HSALE_PACKS = !!r && Array.isArray(r.packs);
     const h = holidayDiscount();
     HSALE = r && (r.pct|0) > 0
-      ? {pct: r.pct|0, name: h ? h.name : 'Holiday sale', shop: Object.fromEntries((Array.isArray(r.shop) ? r.shop : []).map(i => [i.id, i.price|0]))}
+      ? {pct: r.pct|0, name: h ? h.name : 'Holiday sale', shop: Object.fromEntries((Array.isArray(r.shop) ? r.shop : []).map(i => [i.id, i.price|0])),
+         packs: Object.fromEntries((Array.isArray(r.packs) ? r.packs : []).map(k => [k.id, k.heads|0]))}
       : null;
-  }catch(e){ console.warn('sale prices unavailable', e); }   // keep what we had: a stale price is refused by the server, never charged
+    return !!r;
+  }catch(e){ console.warn('sale prices unavailable', e); return false; }   // keep what we had: a stale price is refused by the server, never charged
 }
 const onSale  = id => !SHOP || SHOP[id] != null;
 
@@ -6590,6 +6642,7 @@ async function refreshLocker(){
   SHOP = {};
   (Array.isArray(l.shop) ? l.shop : []).forEach(i => { SHOP[i.id] = i.price|0; });
   await sale;
+  refreshPacks();                      // a pack holds more on a sale day (038)
   renderHeads();
   renderSales();                       // the sale card says what this server puts on sale
   return true;
@@ -6636,7 +6689,8 @@ function renderHall(){
   $('#hall-heads').textContent = P.heads|0;
   const hs = $('#hall-sale');
   hs.classList.toggle('on', !!HSALE);
-  hs.innerHTML = HSALE ? `🎉 ${esc(HSALE.name)}: every King's Heads price is ${HSALE.pct}% off today<small>Today only. The usual prices are back tomorrow.</small>` : '';
+  hs.innerHTML = HSALE ? `🎉 ${esc(HSALE.name)}: every King's Heads price is ${HSALE.pct}% off today<small>Today only. The usual prices are back tomorrow.`
+    + `${packsBig() ? ` Packs of King's Heads hold ${packWord(HSALE.pct)} today.` : ''}</small>` : '';
   const note = $('#hall-note'), body = $('#hall-body');
   body.hidden = !HALL_ON;
   note.textContent = HALL_ON ? ''
@@ -9148,6 +9202,25 @@ async function buyProduct(product, btn){
     }
   }
 
+  /* A pack on a server that runs the holiday pack sale (backend/038): the
+     server is asked now what the pack holds, so the number on the row is the
+     number that arrives, and so it knows this device's time zone when the
+     payment lands. A smaller pack than the row showed stops here; nothing
+     has been opened. */
+  if(pack && !starter && HSALE_PACKS){
+    const shown = packHeads(pack), fresh = await refreshHeadSale(), now = packHeads(pack);
+    if(now < shown || (!fresh && shown !== pack.total)){
+      btn.disabled = false; delete btn.dataset.busy;
+      refreshPacks(); renderSales();
+      storeNotice(now < shown
+        ? `This pack holds ${now} King's Heads right now, not ${shown}. Nothing was charged. Tap BUY again if you still want it.`
+        : "Today's sale could not be checked. Nothing was charged. Try again in a moment.");
+      toast(now < shown ? 'The pack changed. Nothing was charged.' : "Could not check today's sale. Nothing was charged.");
+      return;
+    }
+    if(now > shown) refreshPacks();
+  }
+
   /* Presence of the Digital Goods service decides the path: Play Billing in
      the Android build, Stripe everywhere else. */
   const svc = await playBillingService();
@@ -9252,7 +9325,10 @@ async function buyProduct(product, btn){
   const got = Math.max(0, (P.heads|0) - h0);
   const free = got ? ` Plus ${got} free King's Heads.` : '';
   if(pack && pack.starter){ STARTER.open = false; STARTER.at = Date.now(); starterUntell(); }   // it has landed: the offer is used
-  toast(pack ? `👑 ${pack.starter ? (got || pack.total) : pack.total} King's Heads added${pack.nuke ? ', and one Tactical Nuke' : ''}. You hold ${P.heads|0}.`
+  /* How many heads the pack brought: the purchase's own count where it has
+     one (a holiday pack holds more, backend/038), else what the balance grew by. */
+  const packGot = pack ? ((res.headsAdded|0) > 0 ? res.headsAdded|0 : (got || packHeads(pack))) : 0;
+  toast(pack ? `👑 ${packGot} King's Heads added${pack.nuke ? ', and one Tactical Nuke' : ''}. You hold ${P.heads|0}.`
       : product === 'nuke' ? '☢️ Armed. Unlimited bot nukes, plus one charge for a live opponent.' + free
       : `${pr.icon} Armed. Five bot uses, plus one charge for a live opponent.` + free);
   saveProfile();
@@ -9262,10 +9338,8 @@ $('#store-packs').innerHTML = Object.values(HEAD_PACKS).map(p => `
   <div class="prod" data-product="${p.key}" hidden>
     <div class="prod-ic">${KH}</div>
     <div class="prod-body">
-      <div class="prod-nm">${p.starter ? 'Starter Pack: ' : ''}${p.heads} King's Heads <span class="prod-pr">$${p.price}</span></div>
-      <div class="prod-d">${p.starter ? `<b>Once per account.</b> Under ${starterRate()} cents a head instead of fifty. ${starterBuys()}`
-                         : p.nuke ? '<b>+ a free Tactical Nuke.</b> Unlimited against bots, one charge against a real opponent.'
-                         : p.bonus ? `<b>+ ${p.bonus} free.</b> ${p.total} heads in all.` : 'Fifty cents a head.'}</div>
+      <div class="prod-nm">${packText(p, p.total).nm} <span class="prod-pr">$${p.price}</span></div>
+      <div class="prod-d">${packText(p, p.total).d}</div>
     </div>
     <button class="go prod-buy" data-buy="${p.key}">BUY — $${p.price}</button>
   </div>`).join('');
