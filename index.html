@@ -78,6 +78,33 @@
   .war-card .wc-prize{display:block; font-size:12px; color:#e6c98c; margin-top:2px;}
   .war-card .wc-up{color:var(--gold); font-weight:bold;}
   .war-card .wc-go{flex:none; color:var(--gold); font-size:22px;}
+  /* the holiday sale calendar on the home page (renderSales) */
+  .sale-card{width:100%; max-width:430px; margin:10px auto 0; padding:10px 14px; text-align:left; color:var(--ink);
+    background:linear-gradient(180deg,#2c1512,#1b0d0b); border:1px solid #8a3026; border-radius:12px;}
+  .sale-card[hidden]{display:none;}
+  .sale-card .sc-top{display:flex; align-items:center; gap:12px;}
+  .sale-card .sc-ic{font-size:28px; flex:none;}
+  .sale-card .sc-body{flex:1 1 auto; min-width:0;}
+  .sale-card .sc-title{display:block; color:var(--gold); letter-spacing:1.5px; font-size:15px; font-weight:bold;}
+  .sale-card .sc-line{display:block; font-size:13.5px; color:var(--bone); margin-top:2px;}
+  .sale-card .sc-line b{color:var(--gold);}
+  .sale-card .sc-more, .sale-card .sc-shop{display:inline-block; margin-top:5px; padding:2px 0; background:none; border:0; color:var(--gold);
+    font:inherit; font-size:13px; text-decoration:underline; cursor:pointer;}
+  .sale-card .sc-list{margin-top:9px; border-top:1px solid rgba(224,179,76,.25); padding-top:8px;}
+  .sale-card .sc-list[hidden]{display:none;}
+  .sale-card .sc-big{font-size:13px; color:var(--bone); margin-bottom:6px;}
+  .sale-card .sc-big b{color:var(--gold);}
+  .sale-card table{width:100%; border-collapse:collapse; font-size:13px;}
+  .sale-card td{padding:3px 0; color:var(--bone); vertical-align:top;}
+  .sale-card td.sd{white-space:nowrap; color:var(--dim); padding-right:10px; width:1%;}
+  .sale-card td.sp{white-space:nowrap; text-align:right; color:var(--gold); font-weight:bold; padding-left:10px; width:1%;}
+  .sale-card tr.big td.sn{color:#fff; font-weight:bold;}
+  .sale-card tr.now td{color:var(--gold);}
+  .sale-card .sc-key{margin-top:8px; font-size:12.5px; color:var(--bone); line-height:1.55;}
+  .sale-card .sc-key b{color:var(--gold);}
+  .sale-card .sc-key .sk-list{color:var(--dim);}
+  .sale-card .sc-key .sk{white-space:nowrap;}
+  .sale-card .sc-fine{margin-top:6px; font-size:11.5px; color:var(--dim); font-style:italic;}
 
   .wpn-promo{max-width:430px; margin:14px auto 0;}
   .wpn-promo[hidden]{display:none;}
@@ -857,6 +884,12 @@
     <span class="wc-body"><b id="war-title">THE MONTHLY WAR</b><span class="wc-line" id="war-line"></span><span class="wc-prize" id="war-prize"></span></span>
     <span class="wc-go">›</span>
   </button>
+
+  <!-- The holiday sale calendar (renderSales): which days the weapons cost less, so a player can plan ahead. -->
+  <div class="sale-card" id="sale-card" hidden>
+    <div class="sc-top"><span class="sc-ic">🎉</span><span class="sc-body"><span class="sc-title" id="sale-title">HOLIDAY SALES</span><span class="sc-line" id="sale-line"></span><button class="sc-more" id="sale-more" aria-expanded="false" aria-controls="sale-list"></button></span></div>
+    <div class="sc-list" id="sale-list" hidden></div>
+  </div>
 
   <div class="wpn-promo" id="wpn-promo" hidden>
     <h3 id="wpn-head">— THE BLACK MARKET —</h3>
@@ -5886,6 +5919,7 @@ function refreshHome(){
       : `Nuke $${NUKE_PRICE_USD} · Hellfire $${PRODUCTS.hellfire.price} · Mortar $${PRODUCTS.mortar.price}. Half points when used.`;
   renderWar();
   renderWeaponPromo();
+  renderSales();
   renderHeads();
 }
 let STORE_PLAY = false;          // true once the Play Billing service has been seen
@@ -5933,15 +5967,21 @@ function refreshStore(){
   starterAsk(false);
 }
 /* King's Heads packs: a row shows only when this build can sell that pack. */
-const packOnSale = p => HALL_ON && !IOS_APP && (!p.starter || (STARTER.open && !starterHeld()))
+const packOnSale = p => HALL_ON && !IOS_APP && (!p.starter || (STARTER.open && (STARTER.going || !starterHeld())))
   && (STORE_PLAY ? PLAY_ITEMS.has(p.key) : !!p.link);
 /* The starter pack is once per account (backend/035). STARTER.open is the
    server's word (gc_starter_open: no starter pack on this account yet); a
    server without 035 says no, and the row never shows. After a checkout that
    may or may not have been paid, the offer is put away for a quarter of an
    hour: a second starter pack is credited at the ordinary fifty cents a
-   head, and nobody should pay for that by accident. */
-const STARTER = {open:false, at:0, busy:false};
+   head, and nobody should pay for that by accident.
+
+   The row on screen can be stale (another tab, another device, a page left
+   open), so buyProduct() asks the server again at the tap (starterGate) and
+   opens no checkout unless it says yes. The hold starts when the checkout
+   opens, not when it times out, so a second tab cannot open another one
+   meanwhile; STARTER.going keeps the row up in the tab that is buying. */
+const STARTER = {open:false, at:0, busy:false, going:false};
 const STARTER_HOLD_KEY = 'gorechess_starter_hold';
 function starterHeld(){
   try{ return Date.now() - (+localStorage.getItem(STARTER_HOLD_KEY) || 0) < 15*60000; }catch(e){ return false; }
@@ -5949,6 +5989,30 @@ function starterHeld(){
 function starterHold(){
   try{ localStorage.setItem(STARTER_HOLD_KEY, String(Date.now())); }catch(e){}
   refreshPacks();
+}
+/* The checkout never opened, or was cancelled before anything was paid. */
+function starterRelease(){
+  try{ localStorage.removeItem(STARTER_HOLD_KEY); }catch(e){}
+  refreshPacks();
+}
+/* Asked at the tap, every time: '' when this account may be sold the starter
+   pack right now, else the reason to show. Nothing is opened on any doubt. */
+async function starterGate(){
+  let open;
+  try{
+    if(typeof Backend.starterOpen !== 'function') throw new Error('no starter check on this server');
+    open = !!(await Backend.starterOpen());
+  }catch(e){
+    console.warn('starter pack check failed', e);
+    return 'Could not check the starter pack for this account, so no checkout was opened and nothing was charged. Check your connection and try again.';
+  }
+  STARTER.open = open; STARTER.at = Date.now();
+  if(!open){
+    starterUntell();
+    return 'The starter pack is once per account and this account has already used it. Nothing was charged. The other packs are still here.';
+  }
+  if(starterHeld()) return 'A starter pack checkout was opened on this device a few minutes ago. If you paid, the heads arrive within a minute. If you did not, the offer comes back in 15 minutes. Nothing new was charged.';
+  return '';
 }
 async function starterAsk(force){
   if(!ONLINE || STARTER.busy || typeof Backend.starterOpen !== 'function') return;
@@ -6244,6 +6308,65 @@ function renderWeaponPromo(){
                                   : '— THE BLACK MARKET —';
   box.hidden = false;
 }
+/* ---------------- the holiday sale calendar on the home page ----------------
+   The owner's request, 2026-12-23: tell everyone which days the weapons cost
+   less, so a player can plan a purchase. Everything is worked out from
+   HOLIDAYS and from what this build can actually sell (the test storeOffer
+   applies on the day), so a day or a price the store would not honour is
+   never listed. Hidden in the iOS app (it sells nothing), offline, and in
+   the Play app until Google Play has said which products it lists. */
+const saleCanSell = (k, pct) => STORE_PLAY ? PLAY_ITEMS.has(saleSku(k, pct)) : !!SALE_PAY_LINKS[k][pct];
+const saleWeapons = pct => ['nuke', ...WEAPONS].filter(k => saleCanSell(k, pct));
+/* Every holiday's next date, today included, soonest first:
+   [{name, pct, date, today}]. Two holidays on one date: the bigger discount,
+   which is what holidayDiscount() charges. */
+function saleDays(at){
+  const n = at || new Date(), y = n.getFullYear(), t0 = new Date(y, n.getMonth(), n.getDate());
+  const byDay = new Map();
+  for(const [name, pct, when] of HOLIDAYS){
+    let md = when(y), date = new Date(y, md[0], md[1]);
+    if(date < t0){ md = when(y + 1); date = new Date(y + 1, md[0], md[1]); }
+    if(!byDay.has(+date)) byDay.set(+date, {name, pct, date, today: +date === +t0});
+  }
+  return [...byDay.values()].sort((a, b) => a.date - b.date);
+}
+let SALES_OPEN = false;
+function renderSales(at){
+  const card = $('#sale-card');
+  const days = (IOS_APP || !ONLINE || (IN_PLAY_APP && !STORE_PLAY)) ? [] : saleDays(at).filter(d => saleWeapons(d.pct).length);
+  if(!days.length){ card.hidden = true; return; }
+  const day = d => d.toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'});
+  const now = days[0].today ? days[0] : null, next = days.find(d => !d.today);
+  const pcts = [...new Set(days.map(d => d.pct))].sort((a, b) => b - a), top = pcts[0];
+  const range = pcts.length > 1 ? `${pcts[pcts.length - 1]}% to ${top}%` : `${top}%`;
+  $('#sale-title').textContent = now ? `${now.name.toUpperCase()} SALE: ${now.pct}% OFF TODAY` : 'HOLIDAY SALES';
+  $('#sale-line').innerHTML = now
+    ? `Weapons are <b>${now.pct}% off</b> in the Black Market until midnight.` + (next ? ` After that: ${esc(next.name)}, ${day(next.date)}, ${next.pct}% off.` : '')
+    : `Weapons cost ${range} less on ${days.length} holidays a year. Next: <b>${esc(next.name)}, ${day(next.date)}: ${next.pct}% off.</b>`;
+  const more = $('#sale-more'), list = $('#sale-list');
+  more.textContent = SALES_OPEN ? 'Hide the sale days ▴' : 'See every sale day and price ▾';
+  more.setAttribute('aria-expanded', SALES_OPEN ? 'true' : 'false');
+  list.hidden = !SALES_OPEN;
+  if(SALES_OPEN){
+    const names = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0];
+    const tag = (k, pct) => `<span class="sk">${PRODUCTS[k].icon} ${esc(PRODUCTS[k].name)} ${esc(pct ? (PLAY_PRICES[saleSku(k, pct)] || fmtUsd(salePrice(k, pct))) : (PLAY_PRICES[k] || '$' + PRODUCTS[k].price))}</span>`;
+    const big = days.filter(d => d.pct === top).map(d => esc(d.name));
+    const sold = ['nuke', ...WEAPONS].filter(k => pcts.some(p => saleCanSell(k, p)));   // the list price of what goes on sale here
+    list.innerHTML =
+      (pcts.length > 1 ? `<div class="sc-big">Biggest savings: <b>${names(big)}, ${top}% off.</b></div>` : '')
+      + '<table>' + days.map(d => `<tr class="${d.today ? 'now' : d.pct === top ? 'big' : ''}"><td class="sd">${d.today ? 'Today' : day(d.date)}</td>`
+          + `<td class="sn">${esc(d.name)}</td><td class="sp">${d.pct}% off</td></tr>`).join('') + '</table>'
+      + '<div class="sc-key">' + pcts.map(p => `<b>${p}% off:</b> ${saleWeapons(p).map(k => tag(k, p)).join(' · ')}`).join('<br>')
+      + `<br><span class="sk-list">Any other day: ${sold.map(k => tag(k, 0)).join(' · ')}</span></div>`
+      + '<div class="sc-fine">A sale runs all day on the holiday, by the date on your device. It covers the dollar prices of the weapons in the Black Market.'
+      + (HALL_ON ? " King's Heads prices and head packs do not change, and the free King's Heads that come with a weapon follow the price paid." : '') + '</div>'
+      + '<button class="sc-shop" id="sale-shop">Open the Black Market ›</button>';
+    $('#sale-shop').onclick = ()=> $('#btn-store').click();
+  } else list.innerHTML = '';
+  card.hidden = false;
+}
+$('#sale-more').onclick = ()=>{ sfx.ui(); SALES_OPEN = !SALES_OPEN; renderSales(); };
+
 /* After a rated defeat, to a player who owns nothing: what would have helped. */
 function weaponPitch(lost){
   const el = $('#go-pitch');
@@ -8946,6 +9069,20 @@ async function buyProduct(product, btn){
     return;
   }
 
+  /* The starter pack is once per account: the server is asked now, whatever
+     the row said when it was drawn. */
+  const starter = !!(pack && pack.starter);
+  if(starter){
+    const why = await starterGate();
+    if(why){
+      btn.disabled = false; delete btn.dataset.busy;
+      refreshPacks();
+      storeNotice(esc(why));
+      toast('Starter pack not opened. See the note above.');
+      return;
+    }
+  }
+
   /* Presence of the Digital Goods service decides the path: Play Billing in
      the Android build, Stripe everywhere else. */
   const svc = await playBillingService();
@@ -8959,12 +9096,21 @@ async function buyProduct(product, btn){
     ? 'Confirm the purchase in the Google Play sheet.'
     : 'Finish checkout in the tab that just opened. This window will update by itself.';
 
+  /* From here a starter checkout is open: no second one from another tab. */
+  if(starter){ STARTER.going = true; starterHold(); }
   let res;
   try{ res = svc ? await Backend.purchasePlay(svc, product) : await Backend.purchase(product); }
   catch(e){ console.error(e); res = {ok:false, reason:'error'}; }
 
   btn.disabled = false; delete btn.dataset.busy;
   btn.textContent = label;
+  if(starter){
+    STARTER.going = false;
+    /* Only an outcome that may have been paid keeps the hold, and then the
+       row goes away with it. */
+    if(!res.ok && !['timeout', 'play_pending', 'play_rejected', 'play_undelivered'].includes(res.reason)) starterRelease();
+    else refreshPacks();
+  }
 
   if(!res.ok){
     /* Never say "declined" on a timeout. The player may well have paid — the
@@ -9099,6 +9245,7 @@ async function playStoreLabels(svc){
     }
   }catch(e){ console.warn('play price lookup failed', e); }
   refreshStore();
+  renderSales();          // the home page's sale calendar lists only what Play sells
 }
 
 let playRecovery = null;
