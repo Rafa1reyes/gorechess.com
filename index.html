@@ -129,6 +129,21 @@
   #gift-pop{position:fixed; top:10px; left:10px; right:10px; margin:0 auto; width:fit-content; max-width:460px; z-index:110; display:none; align-items:flex-start; gap:10px;
     padding:10px 12px; border-radius:12px; background:linear-gradient(180deg,#5a3d0c,#3a2708); border:1px solid var(--gold); color:var(--bone); box-shadow:0 8px 26px rgba(0,0,0,.65);}
   #gift-pop.on{display:flex; animation:giftIn .35s;}
+  /* the lobby: "another player wants to battle", ten seconds, over the top of the home page */
+  #lobby-pop{position:fixed; top:max(12px, env(safe-area-inset-top)); left:12px; right:12px; margin:0 auto; max-width:440px; z-index:110; display:none;
+    padding:14px 14px 0; border-radius:14px; overflow:hidden; text-align:center; background:linear-gradient(180deg,#3d1016,#1c0b10); border:2px solid var(--blood2); color:var(--bone);
+    box-shadow:0 12px 40px rgba(0,0,0,.75), 0 0 26px rgba(217,38,50,.35);}
+  #lobby-pop.on{display:block; animation:giftIn .35s;}
+  #lobby-pop .lb-title{font-size:17px; font-weight:900; letter-spacing:.5px; line-height:1.25;}
+  #lobby-pop .lb-text{margin:6px 0 12px; font-size:14.5px; line-height:1.4; overflow-wrap:anywhere;}
+  #lobby-pop .lb-text b{color:var(--gold);}
+  #lobby-pop .lb-btns{display:flex; gap:10px;}
+  #lobby-pop .lb-btns button{flex:1 1 0; min-width:0; min-height:48px; padding:8px 6px; font-size:18px; font-weight:bold; border-radius:10px;}
+  #lobby-pop .lb-btns .go{border-color:#d9444f; background:linear-gradient(180deg,#a40f18,#6b0a11);}
+  #lobby-pop .lb-btns button:disabled{opacity:.6;}
+  #lobby-pop .lb-left{margin:8px 0 6px; font-size:12px; color:#c9b3a6; font-variant-numeric:tabular-nums;}
+  #lobby-pop .lb-bar{height:5px; margin:0 -14px; background:rgba(0,0,0,.45);}
+  #lobby-pop .lb-bar i{display:block; height:100%; background:var(--blood2); transform-origin:0 50%; transition:transform .2s linear;}
   @keyframes giftIn{from{opacity:0; transform:translateY(-14px);}}
   #gift-pop .gp-ic{font-size:26px; line-height:1.1; flex:none;}
   #gift-pop .gp-body{flex:1; min-width:0; font-size:13.5px; line-height:1.4;}
@@ -1417,6 +1432,18 @@
 
 <div id="toasts"></div>
 <div id="gift-pop" role="status"><span class="gp-ic">🎁</span><div class="gp-body"><span class="gp-from" id="gift-pop-from"></span><div class="gp-list" id="gift-pop-list"></div></div><button class="gp-x" id="gift-pop-x" type="button" aria-label="Close">✕</button></div>
+<!-- Somebody pressed Live 1v1 while this player sits on the home page (lobbyTick).
+     Not an .overlay: it is a notification, and the page under it stays usable. -->
+<div id="lobby-pop" role="alertdialog" aria-labelledby="lobby-title" aria-describedby="lobby-text">
+  <div class="lb-title" id="lobby-title">⚔️ ANOTHER PLAYER WANTS TO BATTLE</div>
+  <div class="lb-text" id="lobby-text"><b id="lobby-who"></b><span id="lobby-what"></span></div>
+  <div class="lb-btns">
+    <button class="go" id="lobby-fight" type="button">⚔️ FIGHT</button>
+    <button class="sbtn" id="lobby-peace" type="button">🕊️ PEACE</button>
+  </div>
+  <div class="lb-left" id="lobby-left"></div>
+  <div class="lb-bar"><i id="lobby-bar"></i></div>
+</div>
 
 <!-- Supabase client. Loaded from CDN rather than embedded, so it is the one
      thing here that needs the network. If it fails to load the game falls back
@@ -2567,7 +2594,7 @@ function makeSupabaseBackend(){
         const {data:{user}} = await sb.auth.getUser();
         if(!user) return resolve(null);
 
-        let done = false, hold = false, inflight = null;
+        let done = false, hold = false, inflight = null, told = false;
         let offerOff = typeof onOffer !== 'function';
         const oppOf = r => ugcOpp({name:r.out_opp_name, av:r.out_opp_avatar,
                                    rating:r.out_opp_rating, id:r.out_opp_id,
@@ -2577,7 +2604,20 @@ function makeSupabaseBackend(){
           try{ await sb.from('gc_queue').delete().eq('player_id', user.id); }catch(e){}
         };
         mmPair = opp => { mmPair = null; done = true; leave(); resolve(opp); };
-        signal.addEventListener('abort', async ()=>{ await leave(); resolve(null); }, {once:true});
+        /* The search is over: cancelled, or its time is up. The poll in the air
+           lands first (it may be carrying a match, and then it has resolved this
+           already), and the row goes only if nobody has taken this player in the
+           meantime. Somebody who tapped FIGHT in the last second used to be left
+           alone on a board, with the searcher already in a bot game. */
+        signal.addEventListener('abort', async ()=>{
+          if(done) return;
+          done = true; mmPair = null;
+          let late = null;
+          try{ await inflight; late = await B.leaveSearch(tc); }
+          catch(e){ console.warn('leaving the search failed', e); }
+          nudge({k:'search'});                 // over: the lobby's question comes down
+          resolve(late);
+        }, {once:true});
 
         /* CLOCK OFFER (013). The only other searcher wants a different clock:
            the page asks, and this joins their search on THEIR clock. Both
@@ -2620,8 +2660,12 @@ function makeSupabaseBackend(){
             const r = Array.isArray(data) ? data[0] : data;
             if(r && r.out_match_id){
               done = true; mmPair = null;
+              nudge({k:'search'});             // taken: nobody else need be asked any longer
               return resolve(oppOf(r));
             }
+            /* In the queue now: warriors in the lobby are asked at once (lobbyTick)
+               instead of at their next look. */
+            if(!told){ told = true; nudge({k:'search'}); }
             if(!offerOff){
               const o = await sb.rpc('gc_clock_offer', tc ? {p_tc: tc} : {});
               if(noSuchRpc(o.error)) offerOff = true;      // a server from before the offer
@@ -2781,15 +2825,39 @@ function makeSupabaseBackend(){
         : null;
     },
 
+    /* Out of the queue, unless somebody has already taken this player: then the
+       answer is that match, collected the way the search's own poll would have.
+       The delete never touches a row that carries a match, so the two cannot
+       cross. Null: gone, and nobody is waiting. */
+    async leaveSearch(tc){
+      const {data:{user}} = await sb.auth.getUser();
+      if(!user) return null;
+      const gone = await sb.from('gc_queue').delete().eq('player_id', user.id).is('match_id', null).select('player_id');
+      if(gone.error) throw gone.error;
+      if(gone.data && gone.data.length) return null;
+      const mine = await sb.from('gc_queue').select('match_id').eq('player_id', user.id);
+      if(mine.error) throw mine.error;
+      if(!mine.data || !mine.data[0] || !mine.data[0].match_id) return null;
+      const {data, error} = await sb.rpc('gc_find_match', tc ? {p_tc: tc} : {});
+      if(error) throw error;
+      const r = Array.isArray(data) ? data[0] : data;
+      return r && r.out_match_id
+        ? ugcOpp({name:r.out_opp_name, av:r.out_opp_avatar, rating:r.out_opp_rating, id:r.out_opp_id,
+                  matchId:r.out_match_id, color:r.out_color})
+        : null;
+    },
+
     /* The green tick. Returns null when the searcher gave up first, which is
-       common and must not be dressed up as a match. */
-    async acceptInvite(tc){
+       common and must not be dressed up as a match. `lobby`: taken from the home
+       page, where there is no bot game to leave and so no bonus to ask for (a
+       bot game abandoned earlier may still have its ticket open). */
+    async acceptInvite(tc, lobby){
       const args = tc ? {p_tc: tc} : {};                                // their clock, or none
       /* gc_take_fight (027) is gc_accept_invite plus what winning the bot
          game being left would have paid, on the rating and on the month.
          gc_take_invite (017) answers with one number for both; a server from
          before either still pairs, and pays nothing. */
-      let {data, error} = await sb.rpc('gc_take_fight', args);
+      let {data, error} = await sb.rpc(lobby ? 'gc_accept_invite' : 'gc_take_fight', args);
       if(noSuchRpc(error)) ({data, error} = await sb.rpc('gc_take_invite', args));
       if(noSuchRpc(error)) ({data, error} = await sb.rpc('gc_accept_invite', args));
       if(error) throw error;
@@ -2799,7 +2867,7 @@ function makeSupabaseBackend(){
              name:r.out_opp_name, av:r.out_opp_avatar, rating:r.out_opp_rating}),
            bonus: r.out_bonus|0,
            bonusWar: (r.out_bonus_war == null ? r.out_bonus : r.out_bonus_war)|0}
-        : null;
+        : B.leaveSearch(tc);      // asking made this player a searcher: undo that, or play whoever just took it up
     },
 
     /* What taking an invite would pay this player right now: what winning
@@ -7783,10 +7851,13 @@ const nudgeInbox  = rateLimited(()=> socialTick(), 2000);
 const nudgeAllies = rateLimited(()=> refreshAllies(), 2000);
 const nudgeBoard  = rateLimited(()=>{ if(chatShowing()) chatFetch(); }, 1000);
 const nudgeGifts  = rateLimited(()=> announceGifts(true), 2000);
+const nudgeLobby  = rateLimited(()=> lobbyTick(true), 1500);
 function onNudge(p){
   if(!p || typeof p !== 'object' || document.hidden) return;
   /* a move or a new turn-based match (033): its own switch, not the friends list's */
   if(p.k === 'daily'){ if(p.to && p.to === P.id) dailyAsk(true); return; }
+  /* a live search began or ended: only a hint, the server says who (lobbyTick) */
+  if(p.k === 'search'){ nudgeLobby(); return; }
   if(!realSocial()) return;
   if(p.k === 'board'){ if(BOARD_ON && chatShowing()) nudgeBoard(); }
   else if((p.k === 'chal' || p.k === 'friend') && p.to && p.to === P.id){
@@ -9586,6 +9657,19 @@ const botNearest = r => ({...BOTS.reduce((a,b)=> Math.abs(b.rating-r) < Math.abs
 
 let mmAbort = null;
 
+/* The search was over for this page (cancelled, or given up on) when the server's
+   answer came: somebody had already taken the fight. That match is running and
+   rated, with a real person on the other side, so it is played, not dropped. */
+function lateMatch(m, tc){
+  if(!m || !m.matchId || inLiveMatch()) return;
+  if(mmAbort) mmAbort.abort();
+  closeOv('#ov-mm');
+  stopArenaWatch();
+  clearSavedGame();
+  startGame({mode:'live', opp:m, matchId:m.matchId, playerColor:m.color, tc: m.tc !== undefined ? tcOk(m.tc) : tc});
+  toast(`${m.name} had already taken your fight. Good hunting.`);
+}
+
 async function presentMatch(signal, opp, mode, headline, note, tc){
   $('#mm-status').textContent = headline;
   $('#mm-offer').hidden = true;
@@ -9638,7 +9722,7 @@ async function runMatchmaking(tc){
   $('#mm-sub').textContent = 'Looking for a live opponent near your rating.'
     + (tc ? ` Timed League: ${tcLabel(tc)}.` : '')
     + (mmTotal > MM_SEARCH_SECS ? ` ${presence.count} warriors are on the battlefield, so the search runs ${MM_BUSY_SECS} seconds.` : '')
-    + (ONLINE ? ' Warriors in bot games are being asked too.' : '');
+    + (ONLINE ? ' Warriors in the lobby and in bot games are being asked too.' : '');
   const paintMore = ()=>{
     const full = mmTotal >= MM_MAX_SECS;
     $('#mm-more').disabled = full;
@@ -9715,10 +9799,22 @@ async function runMatchmaking(tc){
   const cdAC = new AbortController();
   signal.addEventListener('abort', ()=> cdAC.abort(), {once:true});
 
-  const opp = await Promise.race([
-    findLiveOpponent(searchAC.signal, tc, showOffer),
+  const hunt = findLiveOpponent(searchAC.signal, tc, showOffer);
+  let opp = await Promise.race([
+    hunt,
     countdown(mmTotal, cdAC.signal, setMmClock, ()=> joining ? 2 : offer ? 1 : 0, cd),
   ]);
+  /* Time is up. Stop searching before anything else: left running, the poll
+     keeps re-queueing this player as an ACTIVE searcher every 1.8s, so the
+     server would happily pair them into a live match while they sit in a bot
+     game, and the opponent would wait forever for moves that never come. Then
+     hear the search out: somebody may have taken the fight in its last second.
+     A server that does not answer is not waited for long. */
+  if(!opp && !signal.aborted){
+    searchAC.abort();
+    opp = await Promise.race([hunt, wait(4000).then(()=> null)]);
+  }
+  if(!opp) hunt.then(late => lateMatch(late, tc));      // cancelled, or an answer slower than that
   cdAC.abort();
   clearInterval(cyc);
   hideOffer();
@@ -9732,13 +9828,6 @@ async function runMatchmaking(tc){
                : 'Rated match with no clock, the way they wanted it.';
     return presentMatch(signal, opp, 'live', 'OPPONENT FOUND', note + ' Good hunting.', mtc);
   }
-
-  /* Stop searching before anything else. Left running, the poll keeps
-     re-queueing this player as an ACTIVE searcher every 1.8s, so the server
-     will happily pair them into a live match while they sit in a bot game —
-     and the opponent waits forever for moves that never come. Aborting also
-     drops the queue row, so the arena watch below starts from a clean slate. */
-  searchAC.abort();
 
   /* empty arena — say so plainly and send in the machine */
   const bot = botNearest(P.rating);
@@ -9898,6 +9987,117 @@ $('#inv-yes').onclick = async function(){
   const won = bonusText(m.bonus, m.bonusWar);
   toast(won ? `Live match \u2014 good hunting. ${won} for leaving the bot.` : 'Live match \u2014 good hunting.');
   if(m.bonusWar > 0) refreshWar().catch(()=>{});
+};
+
+/* =====================================================================
+   THE LOBBY — "another player wants to battle".
+
+   Somebody pressed Live 1v1 while this player was only sitting on the home
+   page. The arena watch's question, asked as a ten-second notification:
+   FIGHT joins their match, PEACE (or ten seconds of silence) refuses it, and
+   that search does not ask again. Only over a quiet home page: never on top
+   of a shop, a challenge or any other open window, and never in a game.
+   The searcher's own page says when to look, at the start and at the end of
+   the search (the 'search' nudge); looking every few seconds is for when that
+   hint is lost.
+===================================================================== */
+const LOBBY_SECS  = 10;
+const LOBBY_QUIET = 60000;       // a refused player counts as the same search until unseen this long: no search is longer
+const LOBBY = {foe:null, until:0, gone:0, busy:false, joining:false, last:0, timer:null, refused:new Map()};
+
+function lobbyIdle(){
+  const gate = document.getElementById('agegate');
+  return ONLINE && !!P.username && $('#scr-home').classList.contains('on')
+    && !document.querySelector('.overlay.on') && !(gate && gate.style.display === 'flex');
+}
+function startLobbyWatch(){
+  if(!ONLINE) return;
+  setInterval(()=> lobbyTick(), 2000);
+  lobbyTick();
+}
+async function lobbyTick(now){
+  const l = LOBBY;
+  if(document.hidden || l.busy || l.joining || !lobbyIdle()) return;
+  /* alone on the battlefield there is hardly ever anybody to ask about (see arenaTick) */
+  const alone = presence && presence.count != null && presence.count < 2;
+  if(!now && Date.now() - l.last < (l.foe ? 1900 : alone ? 9900 : 3900)) return;
+  l.busy = true; l.last = Date.now();
+  try{
+    const foe = await Backend.watchArena();
+    if(l.joining || !lobbyIdle()) return;
+    if(l.foe){
+      /* gave up, or somebody else took the fight: two answers without them, like the arena watch */
+      l.gone = foe && foe.id === l.foe.id ? 0 : l.gone + 1;
+      if(l.gone >= 2){
+        const name = l.foe.name;
+        lobbyClose();
+        toast(`${name} is no longer looking for a fight.`);
+      }
+      else if(l.gone) setTimeout(()=>{ if(l.foe && l.gone) lobbyTick(true); }, 900);
+    } else if(foe && !isBlocked(foe.id)){
+      if(Date.now() < (l.refused.get(foe.id) || 0)) l.refused.set(foe.id, Date.now() + LOBBY_QUIET);
+      else lobbyShow(foe);
+    }
+  }catch(e){ console.warn('lobby watch failed', e); }
+  finally{ l.busy = false; }
+}
+function lobbyShow(foe){
+  const l = LOBBY;
+  l.foe = foe; l.gone = 0; l.until = Date.now() + LOBBY_SECS * 1000;
+  $('#lobby-who').textContent = `${foe.av || DEFAULT_AV} ${foe.name}`;
+  $('#lobby-what').textContent = ` (${foe.rating|0}) is looking for a ` + (foe.tc ? `timed match: ${tcLabel(foe.tc)}.` : 'live match.');
+  $('#lobby-fight').textContent = '⚔️ FIGHT';
+  $('#lobby-fight').disabled = $('#lobby-peace').disabled = false;
+  $('#lobby-pop').classList.add('on');
+  /* a page nobody has touched yet may not make a sound; asked now, it would play at the first tap */
+  if(!navigator.userActivation || navigator.userActivation.hasBeenActive) sfx.promote();
+  clearInterval(l.timer);
+  l.timer = setInterval(lobbyPaint, 200);
+  lobbyPaint();
+}
+function lobbyPaint(){
+  const l = LOBBY;
+  if(!l.foe || l.joining) return;
+  const left = l.until - Date.now();
+  if(left <= 0) return lobbyRefuse();
+  if(!lobbyIdle()) return lobbyClose();            // busy with something else now: not an answer
+  const s = Math.ceil(left / 1000);
+  $('#lobby-left').textContent = s === 1 ? '1 second to answer' : `${s} seconds to answer`;
+  $('#lobby-bar').style.transform = `scaleX(${left / (LOBBY_SECS * 1000)})`;
+}
+function lobbyClose(){
+  clearInterval(LOBBY.timer);
+  LOBBY.timer = null; LOBBY.foe = null;
+  $('#lobby-pop').classList.remove('on');
+}
+function lobbyRefuse(){
+  if(LOBBY.foe) LOBBY.refused.set(LOBBY.foe.id, Date.now() + LOBBY_QUIET);
+  lobbyClose();
+}
+$('#lobby-peace').onclick = ()=>{ if(LOBBY.joining) return; sfx.ui(); lobbyRefuse(); };
+$('#lobby-fight').onclick = async function(){
+  const l = LOBBY, foe = l.foe;
+  if(!foe || l.joining) return;
+  sfx.ui();
+  l.joining = true;                                // the count and the watch hold still while the server seats us
+  this.disabled = $('#lobby-peace').disabled = true;
+  this.textContent = 'JOINING…';
+  $('#lobby-left').textContent = 'Taking the fight…';
+  let m = null, agreed = true;
+  try{
+    if(IOS_APP && !termsAccepted()){ $('#lobby-pop').classList.remove('on'); agreed = await agreeToTerms(); }
+    if(agreed) m = await Backend.acceptInvite(foe.tc || null, true);
+  }catch(e){ console.error('lobby fight failed', e); }
+  l.joining = false;
+  if(!agreed) return lobbyRefuse();
+  lobbyClose();
+  if(!m || !m.matchId){ toast(`${foe.name} is no longer looking for a fight.`); return; }
+  if(mmAbort) mmAbort.abort();
+  ['#ov-mm', '#ov-link', '#ov-daily', '#ov-profile'].forEach(closeOv);
+  clearSavedGame();
+  startGame({mode:'live', opp:{name:m.name, av:m.av, rating:m.rating, id:m.id},
+             matchId:m.matchId, playerColor:m.color, tc:foe.tc || null});
+  toast('Live match — good hunting.');
 };
 
 $('#btn-live').onclick = ()=>{
@@ -10307,6 +10507,7 @@ if(typeof Chess === 'undefined'){
       Backend.canGift().then(v => { CAN_GIFT = !!v; syncGiftUI(); }).catch(e => console.warn('gift check failed', e));
     initSocial();                             // real friends, challenges and the board, if the server has 018
     initDaily();                              // turn-based matches and challenge links, if the server has 033
+    startLobbyWatch();                        // "another player wants to battle", on the home page
     starterAsk(true);                         // the starter pack, if the server has 035 and this account has not had it
     if(!P.username) openIdentity(true);      // no handle yet — required before play
     if(!ONLINE) toast('Offline — playing locally. Progress won\'t sync.');
