@@ -78,8 +78,8 @@
   .war-card .wc-prize{display:block; font-size:12px; color:#e6c98c; margin-top:2px;}
   .war-card .wc-up{color:var(--gold); font-weight:bold;}
   .war-card .wc-go{flex:none; color:var(--gold); font-size:22px;}
-  /* the holiday sale calendar on the home page (renderSales) */
-  .sale-card{width:100%; max-width:430px; margin:10px auto 0; padding:10px 14px; text-align:left; color:var(--ink);
+  /* the holiday sale calendar in the Black Market and the Trophy Hall (renderSales) */
+  .sale-card{width:100%; margin:10px auto 0; padding:10px 14px; text-align:left; color:var(--ink);
     background:linear-gradient(180deg,#2c1512,#1b0d0b); border:1px solid #8a3026; border-radius:12px;}
   .sale-card[hidden]{display:none;}
   .sale-card .sc-top{display:flex; align-items:center; gap:12px;}
@@ -887,12 +887,6 @@
     <span class="wc-go">›</span>
   </button>
 
-  <!-- The holiday sale calendar (renderSales): which days the weapons cost less, so a player can plan ahead. -->
-  <div class="sale-card" id="sale-card" hidden>
-    <div class="sc-top"><span class="sc-ic">🎉</span><span class="sc-body"><span class="sc-title" id="sale-title">HOLIDAY SALES</span><span class="sc-line" id="sale-line"></span><button class="sc-more" id="sale-more" aria-expanded="false" aria-controls="sale-list"></button></span></div>
-    <div class="sc-list" id="sale-list" hidden></div>
-  </div>
-
   <div class="wpn-promo" id="wpn-promo" hidden>
     <h3 id="wpn-head">— THE BLACK MARKET —</h3>
     <div class="wpn-row" id="wpn-row"></div>
@@ -1050,6 +1044,10 @@
       <span class="t"><b>KING'S HEADS</b>One for every rated win: you keep the head of the king you beat.<span id="hall-live-note"></span> A nuked king leaves nothing to keep.</span></div>
     <div class="hall-buy" id="hall-buy" hidden><button class="hbtn" id="btn-hall-heads">GET MORE KING'S HEADS</button></div>
     <div class="store-sale" id="hall-sale"></div>
+    <div class="sale-card" data-sale="hall" hidden>
+      <div class="sc-top"><span class="sc-ic">🎉</span><span class="sc-body"><span class="sc-title">HOLIDAY SALES</span><span class="sc-line"></span><button class="sc-more" aria-expanded="false" aria-controls="sale-list-hall"></button></span></div>
+      <div class="sc-list" id="sale-list-hall" hidden></div>
+    </div>
     <div class="lb-note" id="hall-note"></div>
     <div id="hall-body">
       <h3 class="hall-h">— ARMY SKINS —</h3>
@@ -1235,6 +1233,11 @@
     <h2>☢️ BLACK MARKET</h2>
     <p class="sub">Every purchase is one charge against a real opponent. The nuke is unlimited against bots; the hellfire and the mortar come with five bot uses. Any match a weapon is fired in counts for half points.</p>
     <div class="store-sale" id="store-sale"></div>
+    <!-- The holiday sale calendar (renderSales): which days things cost less. The same card is in the Trophy Hall. -->
+    <div class="sale-card" data-sale="store" hidden>
+      <div class="sc-top"><span class="sc-ic">🎉</span><span class="sc-body"><span class="sc-title">HOLIDAY SALES</span><span class="sc-line"></span><button class="sc-more" aria-expanded="false" aria-controls="sale-list-store"></button></span></div>
+      <div class="sc-list" id="sale-list-store" hidden></div>
+    </div>
     <div class="acct-warn" id="store-warn">
       <b>⚠ Secure your account first</b>
       Right now this account exists only in this browser. Clearing your history,
@@ -2032,12 +2035,12 @@ function holidayDiscount(date){
 const tzNow = () => -new Date().getTimezoneOffset();
 /* A King's Heads price on a day with `pct` off: halves round up, never under
    1. The same sum as gc_sale_price (backend/037), which is the one that
-   charges; this copy only words the example in the home page's sale card. */
+   charges; this copy only words the example in the sale card. */
 const headSale = (price, pct) => pct > 0 ? Math.max(1, Math.floor((price * (100 - Math.min(pct, 90)) + 50) / 100)) : price;
 /* What a pack of King's Heads holds on a day with `pct` off: the same money
    buys 100/(100-pct) times as many, to the nearest whole head. The same sum
    as gc_sale_heads (backend/038), which is the one that credits; this copy
-   only words the example in the home page's sale card. */
+   only words the example in the sale card. */
 const packSale = (heads, pct) => { const p = Math.min(pct, 90); return pct > 0 ? Math.floor((heads * 100 + Math.floor((100 - p) / 2)) / (100 - p)) : heads; };
 const packWord = pct => ({75:'4 times the heads', 50:'twice the heads', 25:'a third more heads'})[pct]
   || `${Math.round(1000 / (100 - Math.min(pct, 90))) / 10} times the heads`;
@@ -5961,7 +5964,6 @@ function refreshHome(){
       : `Nuke $${NUKE_PRICE_USD} · Hellfire $${PRODUCTS.hellfire.price} · Mortar $${PRODUCTS.mortar.price}. Half points when used.`;
   renderWar();
   renderWeaponPromo();
-  renderSales();
   renderHeads();
 }
 let STORE_PLAY = false;          // true once the Play Billing service has been seen
@@ -6003,6 +6005,7 @@ function refreshStore(){
   const banner = $('#store-sale');
   banner.classList.toggle('on', saleOn);
   banner.innerHTML = saleOn ? `🎉 ${h.name}: ${h.pct}% off today<small>Today only — list prices are back tomorrow.</small>` : '';
+  renderSales();
   $('#store-owned').textContent = '';
   refreshStoreHeads();
   refreshPacks();
@@ -6370,9 +6373,13 @@ function renderWeaponPromo(){
                                   : '— THE BLACK MARKET —';
   box.hidden = false;
 }
-/* ---------------- the holiday sale calendar on the home page ----------------
+/* ---------------- the holiday sale calendar in both shops ----------------
    The owner's request, 2026-12-23: tell everyone which days the weapons cost
-   less, so a player can plan a purchase. Everything is worked out from
+   less, so a player can plan a purchase. It was on the home page; since
+   2026-12-28 (his choice) it is in the Black Market and the Trophy Hall
+   instead, where a player goes to buy. On a sale day each shop's own banner
+   (#store-sale, #hall-sale) says what is off there; the card under it names
+   the other shop's sale and the next holiday. Everything is worked out from
    HOLIDAYS and from what this build can actually sell (the test storeOffer
    applies on the day), so a day or a price the store would not honour is
    never listed. Hidden in the iOS app (it sells nothing), offline, and in
@@ -6392,29 +6399,28 @@ function saleDays(at){
   }
   return [...byDay.values()].sort((a, b) => a.date - b.date);
 }
-let SALES_OPEN = false;
-function renderSales(at){
-  const card = $('#sale-card');
+const SALES_OPEN = {store:false, hall:false};      // the full list is unfolded, per shop
+function renderSales(at){ for(const card of $$('.sale-card')) renderSaleCard(card, at); }
+function renderSaleCard(card, at){
+  const inHall = card.dataset.sale === 'hall', open = SALES_OPEN[card.dataset.sale];
   const days = (IOS_APP || !ONLINE || (IN_PLAY_APP && !STORE_PLAY)) ? [] : saleDays(at).filter(d => saleWeapons(d.pct).length);
-  if(!days.length){ card.hidden = true; return; }
+  if(!days.length || (inHall && !HALL_ON)){ card.hidden = true; return; }
   const day = d => d.toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'});
   const now = days[0].today ? days[0] : null, next = days.find(d => !d.today);
   const pcts = [...new Set(days.map(d => d.pct))].sort((a, b) => b - a), top = pcts[0];
   const range = pcts.length > 1 ? `${pcts[pcts.length - 1]}% to ${top}%` : `${top}%`;
   const heads = HALL_ON && HSALE_SRV;      // this server also puts every King's Heads price on sale (037)
   const packs = heads && HSALE_PACKS && packsSell();   // and sells bigger packs of King's Heads on those days (038)
-  $('#sale-title').textContent = now ? `${now.name.toUpperCase()} SALE: ${now.pct}% OFF TODAY` : 'HOLIDAY SALES';
-  $('#sale-line').innerHTML = now
-    ? (heads ? `Weapons in the Black Market and every King's Heads price in the Trophy Hall are <b>${now.pct}% off</b> until midnight.`
-             : `Weapons are <b>${now.pct}% off</b> in the Black Market until midnight.`)
-      + (packs ? ` Packs of King's Heads hold <b>${packWord(now.pct)}</b> for the same price.` : '')
-      + (next ? ` After that: ${esc(next.name)}, ${day(next.date)}, ${next.pct}% off.` : '')
-    : `${heads ? 'Weapons, army skins and finishing moves' : 'Weapons'} cost ${range} less on ${days.length} holidays a year${packs ? ", and packs of King's Heads hold more" : ''}. Next: <b>${esc(next.name)}, ${day(next.date)}: ${next.pct}% off.</b>`;
-  const more = $('#sale-more'), list = $('#sale-list');
-  more.textContent = SALES_OPEN ? 'Hide the sale days ▴' : 'See every sale day and price ▾';
-  more.setAttribute('aria-expanded', SALES_OPEN ? 'true' : 'false');
-  list.hidden = !SALES_OPEN;
-  if(SALES_OPEN){
+  const nextUp = next ? `Next: <b>${esc(next.name)}, ${day(next.date)}: ${next.pct}% off.</b>` : '';
+  card.querySelector('.sc-line').innerHTML = now
+    ? (inHall ? `Weapons in the Black Market are <b>${now.pct}% off</b> until midnight. `
+        : heads && HSALE ? `Every King's Heads price in the Trophy Hall is <b>${HSALE.pct}% off</b> until midnight. ` : '') + nextUp
+    : `${heads ? 'Weapons, army skins and finishing moves' : 'Weapons'} cost ${range} less on ${days.length} holidays a year${packs ? ", and packs of King's Heads hold more" : ''}. ${nextUp}`;
+  const more = card.querySelector('.sc-more'), list = card.querySelector('.sc-list');
+  more.textContent = open ? 'Hide the sale days ▴' : 'See every sale day and price ▾';
+  more.setAttribute('aria-expanded', open ? 'true' : 'false');
+  list.hidden = !open;
+  if(open){
     const names = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0];
     const tag = (k, pct) => `<span class="sk">${PRODUCTS[k].icon} ${esc(PRODUCTS[k].name)} ${esc(pct ? (PLAY_PRICES[saleSku(k, pct)] || fmtUsd(salePrice(k, pct))) : (PLAY_PRICES[k] || '$' + PRODUCTS[k].price))}</span>`;
     const big = days.filter(d => d.pct === top).map(d => esc(d.name));
@@ -6435,14 +6441,13 @@ function renderSales(at){
         : heads ? "It covers the dollar prices of the weapons in the Black Market and every King's Heads price in the Trophy Hall. Packs of King's Heads keep their usual price, and the free King's Heads that come with a weapon follow the price paid."
         : 'It covers the dollar prices of the weapons in the Black Market.'
           + (HALL_ON ? " King's Heads prices and head packs do not change, and the free King's Heads that come with a weapon follow the price paid." : '')) + '</div>'
-      + '<button class="sc-shop" id="sale-shop">Open the Black Market ›</button>'
-      + (heads ? '<button class="sc-shop" id="sale-hall" style="margin-left:16px">Open the Trophy Hall ›</button>' : '');
-    $('#sale-shop').onclick = ()=> $('#btn-store').click();
-    if(heads) $('#sale-hall').onclick = ()=> $('#btn-hall').click();
+      + (inHall ? '<button class="sc-shop">Open the Black Market ›</button>' : heads ? '<button class="sc-shop">Open the Trophy Hall ›</button>' : '');
+    const other = list.querySelector('.sc-shop');
+    if(other) other.onclick = inHall ? ()=> $('#btn-store').click() : ()=>{ closeOv('#ov-store'); $('#btn-hall').click(); };
   } else list.innerHTML = '';
   card.hidden = false;
 }
-$('#sale-more').onclick = ()=>{ sfx.ui(); SALES_OPEN = !SALES_OPEN; renderSales(); };
+$$('.sale-card').forEach(c => c.querySelector('.sc-more').onclick = ()=>{ const k = c.dataset.sale; sfx.ui(); SALES_OPEN[k] = !SALES_OPEN[k]; renderSales(); });
 
 /* After a rated defeat, to a player who owns nothing: what would have helped. */
 function weaponPitch(lost){
@@ -6693,6 +6698,7 @@ function renderHall(){
   hs.classList.toggle('on', !!HSALE);
   hs.innerHTML = HSALE ? `🎉 ${esc(HSALE.name)}: every King's Heads price is ${HSALE.pct}% off today<small>Today only. The usual prices are back tomorrow.`
     + `${packsBig() ? ` Packs of King's Heads hold ${packWord(HSALE.pct)} today.` : ''}</small>` : '';
+  renderSales();
   const note = $('#hall-note'), body = $('#hall-body');
   body.hidden = !HALL_ON;
   note.textContent = HALL_ON ? ''
@@ -9385,8 +9391,7 @@ async function playStoreLabels(svc){
       PLAY_PRICES[item.itemId] = new Intl.NumberFormat(undefined, {style:'currency', currency: pr.currency}).format(Number(pr.value));
     }
   }catch(e){ console.warn('play price lookup failed', e); }
-  refreshStore();
-  renderSales();          // the home page's sale calendar lists only what Play sells
+  refreshStore();         // and with it the sale calendar, which lists only what Play sells
 }
 
 let playRecovery = null;
