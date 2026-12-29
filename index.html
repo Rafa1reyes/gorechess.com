@@ -74,6 +74,7 @@
   .war-card .wc-ic{font-size:30px; flex:none;}
   .war-card .wc-body{flex:1 1 auto; min-width:0;}
   .war-card b{display:block; color:var(--gold); letter-spacing:1.5px; font-size:15px;}
+  .war-red{color:var(--blood2);}                   /* JanuWARy */
   .war-card .wc-line{display:block; font-size:13.5px; color:var(--bone); margin-top:2px;}
   .war-card .wc-prize{display:block; font-size:12px; color:#e6c98c; margin-top:2px;}
   .war-card .wc-up{color:var(--gold); font-weight:bold;}
@@ -6266,7 +6267,12 @@ const WAR_PRIZES = [
   {from:6, to:10, heads:5},
 ];
 const WAR_PLACES = 10;                                   // how many places win something
-const warPrize = place => WAR_PRIZES.find(p => place >= p.from && place <= p.to) || null;
+/* Months that pay more: extra King's Heads for every place. January 2027 only
+   (backend/040_january_war_heads.sql); every other month pays the list above. */
+const WAR_EXTRA = {'2027-01':20};
+const warExtra = season => WAR_EXTRA[String(season).slice(0, 7)] || 0;
+const warPrizes = season => WAR_PRIZES.map(p => ({...p, heads:p.heads + warExtra(season)}));
+const warPrize = (place, season) => warPrizes(season).find(p => place >= p.from && place <= p.to) || null;
 const nth = n => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
 /* "1st", "4th and 5th", "6th to 10th" */
 const warPlaces = p => p.from === p.to ? nth(p.from) : `${nth(p.from)} ${p.to === p.from + 1 ? 'and' : 'to'} ${nth(p.to)}`;
@@ -6285,6 +6291,9 @@ const warPrizeLine = (list, plain) => list.map((p, i) => (plain ? warPlaces(p) :
 let CAN_GIFT = false;                         // a staff account (backend/016); the server's answer, asked at start-up
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const warMonth = season => MONTHS[(+String(season).slice(5, 7) || 1) - 1];
+/* January's war has a name of its own. warTitle is markup, warName plain words. */
+const warName  = season => warMonth(season) === 'January' ? 'JanuWARy' : `${warMonth(season)} War`;
+const warTitle = season => warMonth(season) === 'January' ? 'Janu<span class="war-red">WAR</span>y' : `${warMonth(season).toUpperCase()} WAR`;
 /* "ends in 16d 5h", by the server's clock rather than this device's. */
 function warEnds(w){
   const ms = w.endsAt - (Date.now() + (w.skew || 0));
@@ -6299,13 +6308,14 @@ function renderWar(){
     : 'The deadliest players on GoreChess: this month and all time.';
   if(!WAR){ card.hidden = true; return; }
   card.hidden = false;
-  $('#war-title').textContent = `${warMonth(WAR.season).toUpperCase()} WAR`;
+  $('#war-title').innerHTML = warTitle(WAR.season);
   $('#war-line').textContent = WAR.rank ? `Your score: ${WAR.score} · #${WAR.rank} of ${WAR.total}`
     : WAR.games ? `Your score: ${WAR.score}`
     : CAN_GIFT ? 'Staff accounts are not on the board.'
     : 'Everyone starts at 0. Win a rated game to get on the board.';
   $('#war-prize').innerHTML = (PRIZES_ON
-    ? `<span class="wc-up">Bigger prizes: the top ${WAR_PLACES} win.</span> ${warPrizeLine(WAR_PRIZES.filter(p => p.weapon), true)} · `
+    ? `<span class="wc-up">${warExtra(WAR.season) ? `This month only: ${warExtra(WAR.season)} extra King's Heads for each of the top ${WAR_PLACES}.`
+        : `Bigger prizes: the top ${WAR_PLACES} win.`}</span> ${warPrizeLine(warPrizes(WAR.season).filter(p => p.weapon), true)} · `
     : 'Scores reset every month · ') + warEnds(WAR);
 }
 /* Asks the server where this player stands. Resolves to the standing before
@@ -6339,11 +6349,12 @@ async function refreshWarBoard(seq){
     return;
   }
   const skew = s.serverNow - Date.now();
-  $('#lb-title').textContent = `🏆 ${warMonth(s.season).toUpperCase()} WAR`;
+  $('#lb-title').innerHTML = `🏆 ${warTitle(s.season)}`;
   $('#lb-sub').textContent = `${s.total} fighter${s.total===1?'':'s'} this month · ${warEnds({endsAt:s.endsAt, skew})} · score, then wins, then kills`;
   prize.innerHTML = (PRIZES_ON
-      ? `<span class="lp-head">BIGGER PRIZES: THE TOP ${WAR_PLACES} NOW WIN</span>`
-        + WAR_PRIZES.map(p => `<span class="lp-row"><span class="lp-pl">${p.from === p.to ? ['🥇','🥈','🥉'][p.from - 1] + ' ' : ''}${warPlaces(p)}:</span> ${warPrizeHtml(p)}</span>`).join('')
+      ? `<span class="lp-head">${warExtra(s.season) ? `THIS MONTH ONLY: ${warExtra(s.season)} EXTRA KING'S HEADS FOR EVERY PLACE`
+          : `BIGGER PRIZES: THE TOP ${WAR_PLACES} NOW WIN`}</span>`
+        + warPrizes(s.season).map(p => `<span class="lp-row"><span class="lp-pl">${p.from === p.to ? ['🥇','🥈','🥉'][p.from - 1] + ' ' : ''}${warPlaces(p)}:</span> ${warPrizeHtml(p)}</span>`).join('')
         + '<small>Free to enter. Everyone\'s score goes back to 0 on the 1st of every month, so every month is anyone\'s. '
         + 'Rated games only: vs Bot or Live 1v1. A game where a weapon is fired counts for half. '
         + 'Tougher bots pay more: from 0, a win is +8 vs Fodder, +20 vs a Soldier and +33 vs a Warlord. '
@@ -6357,7 +6368,7 @@ async function refreshWarBoard(seq){
   const me  = s.rows.find(r=>r.me);
   const row = r => {
     const pp = r.place;                                      // the prize place: staff accounts left out
-    const pz = PRIZES_ON && pp && r.score > 0 ? warPrize(pp) : null;    // a score of 0 wins nothing
+    const pz = PRIZES_ON && pp && r.score > 0 ? warPrize(pp, s.season) : null;    // a score of 0 wins nothing
     return `<div class="lb-row${r.me?' me':''}${r.rank<=3?' top'+r.rank:''}">
       <span class="rk">#${r.rank}</span><span class="av">${esc(r.av || DEFAULT_AV)}</span>
       <span class="nm">${esc(r.name)}</span>${r.me || r.staff ? `<span class="you">(${[r.me && 'you', r.staff && 'staff'].filter(Boolean).join(' · ')})</span>` : ''}
@@ -6377,7 +6388,7 @@ async function showWarResult(){
   if(!r.now) return;
   const d = r.before && r.before.season === r.now.season ? r.now.score - r.before.score : null;
   const el = $('#go-war');
-  el.textContent = `🏆 ${warMonth(r.now.season)} War: ${r.now.score}`
+  el.textContent = `🏆 ${warName(r.now.season)}: ${r.now.score}`
     + (d == null ? '' : ` (${d>=0?'+':''}${d})`)
     + (r.now.rank ? ` · #${r.now.rank} of ${r.now.total}` : '');
   el.classList.add('on');
@@ -6942,6 +6953,15 @@ function anncClose(){
 /* The news of the war itself. Only once the server is really running it. */
 function announceWar(){
   if(!PRIZES_ON || !WAR) return;
+  const extra = warExtra(WAR.season);
+  if(extra){                                       // a month that pays more has its own banner, told once
+    anncPush({id:'war-extra-' + String(WAR.season).slice(0, 7), icon:'🏆',
+      html:`<b>${warName(WAR.season)} IS HERE: ${extra} EXTRA KING'S HEADS FOR EVERY PLACE.</b> This month only, for the top ${WAR_PLACES}. `
+         + warPrizeLine(warPrizes(WAR.season)) + `. The war ${warEnds(WAR)}.`,
+      cta:'See the standings ›', go:openWarBoard});
+    return;
+  }
+  if(Object.keys(WAR_EXTRA).some(m => anncSeen().includes('war-extra-' + m))) return;   // knows about the ten places already
   /* 'war-prizes-2', not 'monthly-war-1': whoever closed the first banner is
      told once more, because the prizes went up on 2026-12-21 (backend/030). */
   anncPush({id:'war-prizes-2', icon:'🏆',
@@ -7179,7 +7199,7 @@ async function announcePrizes(){
     const m = /^(\d{4})-(\d{2})-(\d{1,2})h?$/.exec(w.id);
     if(!m) continue;
     const key = `${m[1]}-${m[2]}-${+m[3]}`;
-    const p = places.get(key) || {month:+m[2], place:+m[3], weapon:null, heads:0};
+    const p = places.get(key) || {season:`${m[1]}-${m[2]}`, place:+m[3], weapon:null, heads:0};
     if(PRODUCTS[w.product]) p.weapon = PRODUCTS[w.product]; else p.heads += w.heads|0;
     places.set(key, p);
   }
@@ -7192,7 +7212,7 @@ async function announcePrizes(){
         + (heads ? `. ${heads} are in your Trophy Hall.` : '.')
       : `${heads} are yours to spend in the Trophy Hall.`;
     anncPush({id:'prize-' + key, first:true, icon:'🎖️',
-      html:`<b>YOU WON.</b> You finished <b>#${p.place}</b> in the ${MONTHS[p.month - 1]} War. ${got}`,
+      html:`<b>YOU WON.</b> You finished <b>#${p.place}</b> in ${warMonth(p.season) === 'January' ? '' : 'the '}${warName(p.season)}. ${got}`,
       cta: p.weapon ? 'Open the Black Market ›' : 'Open the Trophy Hall ›',
       go: p.weapon ? ()=> $('#btn-store').click() : ()=>{ if(HALL_ON) openHall(); }});
   }
