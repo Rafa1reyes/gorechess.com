@@ -74,7 +74,7 @@
   .war-card .wc-ic{font-size:30px; flex:none;}
   .war-card .wc-body{flex:1 1 auto; min-width:0;}
   .war-card b{display:block; color:var(--gold); letter-spacing:1.5px; font-size:15px;}
-  .war-red{color:var(--blood2);}                   /* JanuWARy */
+  .war-red{color:var(--blood2);}                   /* JanuWARy, FebruWARy */
   .war-card .wc-line{display:block; font-size:13.5px; color:var(--bone); margin-top:2px;}
   .war-card .wc-prize{display:block; font-size:12px; color:#e6c98c; margin-top:2px;}
   .war-card .wc-up{color:var(--gold); font-weight:bold;}
@@ -492,7 +492,7 @@
   /* leaderboard */
   .lb-wrap{max-width:660px; margin:0 auto;}
   .lb-head{text-align:center; margin:14px 0 16px;}
-  .lb-head .big-r{font-size:38px; font-weight:900; color:var(--bone); letter-spacing:2px;}
+  .lb-head .big-r{font-size:min(38px, 10vw); font-weight:900; color:var(--bone); letter-spacing:2px;}
   .lb-head .sub{color:var(--dim); font-size:13px; font-style:italic; margin-top:4px;}
   .lb-row{display:flex; align-items:center; gap:10px; background:var(--panel); border:1px solid #382630; border-radius:10px; padding:9px 12px; margin-bottom:7px; font-size:14px;}
   .lb-row.me{border-color:var(--gold); box-shadow:0 0 14px rgba(224,179,76,.2);}
@@ -6291,9 +6291,17 @@ const warPrizeLine = (list, plain) => list.map((p, i) => (plain ? warPlaces(p) :
 let CAN_GIFT = false;                         // a staff account (backend/016); the server's answer, asked at start-up
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const warMonth = season => MONTHS[(+String(season).slice(5, 7) || 1) - 1];
-/* January's war has a name of its own. warTitle is markup, warName plain words. */
-const warName  = season => warMonth(season) === 'January' ? 'JanuWARy' : `${warMonth(season)} War`;
-const warTitle = season => warMonth(season) === 'January' ? 'Janu<span class="war-red">WAR</span>y' : `${warMonth(season).toUpperCase()} WAR`;
+/* Each month's war has a name of its own (the owner's, spelled his way); a month
+   that is not listed is "December War". warTitle is markup, warName plain words,
+   warIn the end of a sentence: "in the June Platoon." */
+const WAR_NAMES = {January:'JanuWARy', February:'FebruWARy', March:'MARCH Into Battle', April:'Battle Of Easter',
+  May:'MAY DAY! MAY DAY!', June:'June Platoon', July:'Independence Day War', August:'August War',
+  September:'September Squabble', October:'October Obliteration', November:"No Man's November"};
+const warName  = season => WAR_NAMES[warMonth(season)] || `${warMonth(season)} War`;
+const warTitle = season => WAR_NAMES[warMonth(season)] ? warName(season).replace(/WAR(?=y$)/, '<span class="war-red">WAR</span>')
+  : `${warMonth(season).toUpperCase()} WAR`;
+const warIn    = season => (/^(JanuWARy|FebruWARy|MARCH|MAY|No Man)/.test(warName(season)) ? 'in ' : 'in the ')
+  + warName(season) + (/!$/.test(warName(season)) ? '' : '.');
 /* "ends in 16d 5h", by the server's clock rather than this device's. */
 function warEnds(w){
   const ms = w.endsAt - (Date.now() + (w.skew || 0));
@@ -7212,7 +7220,7 @@ async function announcePrizes(){
         + (heads ? `. ${heads} are in your Trophy Hall.` : '.')
       : `${heads} are yours to spend in the Trophy Hall.`;
     anncPush({id:'prize-' + key, first:true, icon:'🎖️',
-      html:`<b>YOU WON.</b> You finished <b>#${p.place}</b> in ${warMonth(p.season) === 'January' ? '' : 'the '}${warName(p.season)}. ${got}`,
+      html:`<b>YOU WON.</b> You finished <b>#${p.place}</b> ${warIn(p.season)} ${got}`,
       cta: p.weapon ? 'Open the Black Market ›' : 'Open the Trophy Hall ›',
       go: p.weapon ? ()=> $('#btn-store').click() : ()=>{ if(HALL_ON) openHall(); }});
   }
